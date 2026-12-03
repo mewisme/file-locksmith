@@ -1,0 +1,18 @@
+[package]
+name = "locksmith-cli"
+description = "file-locksmith command line (parity with PowerToys FileLocksmithCLI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "file-locksmith"
+path = "src/main.rs"
+
+[dependencies]
+locksmith-core.workspace = true
+locksmith-windows.workspace = true
+
+[lints]
+workspace = true
