@@ -1,0 +1,188 @@
+{
+ "meta": {
+  "machine": "MEWPC",
+  "reference": "C:\\Users\\Mew\\AppData\\Local\\PowerToys\\FileLocksmithCLI.exe",
+  "runs": 10
+ },
+ "results": {
+  "5_large_directory_tree_10k_files": {
+   "paths": [
+    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-i9kcwcz7\\big"
+   ],
+   "reference_cli": {
+    "p50_ms": 750.1,
+    "p95_ms": 751.8,
+    "p99_ms": 751.8,
+    "min_ms": 745.7,
+    "detected": [
+     27708
+    ],
+    "missing_fixture_pids": []
+   },
+   "rust_cli": {
+    "p50_ms": 34.3,
+    "p95_ms": 35.6,
+    "p99_ms": 35.6,
+    "min_ms": 33.4,
+    "detected": [
+     27708
+    ],
+    "missing_fixture_pids": []
+   },
+   "scanner_legacy": {
+    "profile": "legacy",
+    "iters": 10,
+    "p50_ms": 755.437,
+    "p95_ms": 767.669,
+    "p99_ms": 767.669,
+    "min_ms": 697.326,
+    "cpu_ms_per_scan": 657.812,
+    "peak_ws_mb": 16.7,
+    "handles_before": 77,
+    "handles_after": 77,
+    "processes": 1,
+    "files": 1,
+    "complete": true,
+    "stalled": 0,
+    "system_handles": 120671,
+    "candidates": 120671,
+    "duplicates": 71422,
+    "type_queries": 51100,
+    "name_queries": 3280,
+    "process_opens": 501,
+    "modules_seen": 8941,
+    "phase_ms": {
+     "paths": 0.06,
+     "procs": 2.28,
+     "snapshot": 13.18,
+     "handles": 111.57,
+     "modules": 615.63,
+     "assemble": 0.18
+    }
+   },
+   "scanner_optimized": {
+    "profile": "optimized",
+    "iters": 10,
+    "p50_ms": 27.719,
+    "p95_ms": 28.659,
+    "p99_ms": 28.659,
+    "min_ms": 26.98,
+    "cpu_ms_per_scan": 98.438,
+    "peak_ws_mb": 14.9,
+    "handles_before": 77,
+    "handles_after": 77,
+    "processes": 1,
+    "files": 1,
+    "complete": true,
+    "stalled": 0,
+    "system_handles": 120684,
+    "candidates": 8195,
+    "duplicates": 5435,
+    "type_queries": 0,
+    "name_queries": 3280,
+    "process_opens": 495,
+    "modules_seen": 8941,
+    "phase_ms": {
+     "paths": 0.08,
+     "procs": 1.89,
+     "snapshot": 12.08,
+     "handles": 4.61,
+     "modules": 8.51,
+     "assemble": 0.3
+    }
+   }
+  },
+  "8_processes_with_many_modules": {
+   "paths": [
+    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-i9kcwcz7\\dll0.dll",
+    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-i9kcwcz7\\dll149.dll"
+   ],
+   "reference_cli": {
+    "p50_ms": 775.6,
+    "p95_ms": 788.7,
+    "p99_ms": 788.7,
+    "min_ms": 772.9,
+    "detected": [
+     9968,
+     25480,
+     27516
+    ],
+    "missing_fixture_pids": []
+   },
+   "rust_cli": {
+    "p50_ms": 35.6,
+    "p95_ms": 37.4,
+    "p99_ms": 37.4,
+    "min_ms": 34.5,
+    "detected": [
+     9968,
+     25480,
+     27516
+    ],
+    "missing_fixture_pids": []
+   },
+   "scanner_legacy": {
+    "profile": "legacy",
+    "iters": 10,
+    "p50_ms": 766.511,
+    "p95_ms": 800.872,
+    "p99_ms": 800.872,
+    "min_ms": 730.603,
+    "cpu_ms_per_scan": 660.938,
+    "peak_ws_mb": 16.8,
+    "handles_before": 77,
+    "handles_after": 77,
+    "processes": 3,
+    "files": 6,
+    "complete": true,
+    "stalled": 0,
+    "system_handles": 121117,
+    "candidates": 121117,
+    "duplicates": 71868,
+    "type_queries": 51472,
+    "name_queries": 3293,
+    "process_opens": 507,
+    "modules_seen": 9433,
+    "phase_ms": {
+     "paths": 0.09,
+     "procs": 2.33,
+     "snapshot": 13.26,
+     "handles": 109.48,
+     "modules": 634.52,
+     "assemble": 0.19
+    }
+   },
+   "scanner_optimized": {
+    "profile": "optimized",
+    "iters": 10,
+    "p50_ms": 27.763,
+    "p95_ms": 27.962,
+    "p99_ms": 27.962,
+    "min_ms": 27.458,
+    "cpu_ms_per_scan": 106.25,
+    "peak_ws_mb": 14.7,
+    "handles_before": 77,
+    "handles_after": 77,
+    "processes": 3,
+    "files": 6,
+    "complete": true,
+    "stalled": 0,
+    "system_handles": 121118,
+    "candidates": 8231,
+    "duplicates": 5469,
+    "type_queries": 0,
+    "name_queries": 3293,
+    "process_opens": 501,
+    "modules_seen": 9433,
+    "phase_ms": {
+     "paths": 0.12,
+     "procs": 2.06,
+     "snapshot": 12.53,
+     "handles": 4.73,
+     "modules": 7.97,
+     "assemble": 0.31
+    }
+   }
+  }
+ }
+}
