@@ -1,0 +1,12 @@
+[package]
+name = "locksmith-core"
+description = "Platform-independent File Locksmith logic: path index, result model, CLI behavior"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
