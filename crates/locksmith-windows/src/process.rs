@@ -100,3 +100,43 @@ pub fn image_path(pid: u32) -> Option<String> {
         return None;
     }
 }
+
+/// Waits until one of the given process instances `(pid, start_time)` has exited, polling
+/// `cancelled` every ~100 ms. Returns the index of the first exited target, or `None` if cancelled.
+///
+/// A target that cannot be opened (already gone) or whose creation time no longer matches
+/// (the pid was reused) counts as exited, so the caller can drop it from its list, matching the
+/// original UI ("if we couldn't get a handle to the process or it has exited in the meanwhile,
+/// don't show it").
+pub fn wait_any_exit(targets: &[(u32, u64)], cancelled: &dyn Fn() -> bool) -> Option<usize> {
+    use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
+    use windows_sys::Win32::System::Threading::{PROCESS_SYNCHRONIZE, WaitForMultipleObjects};
+
+    let mut handles: Vec<OwnedHandle> = Vec::with_capacity(targets.len());
+    for (i, &(pid, start)) in targets.iter().enumerate() {
+        let opened = open(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, pid)
+            .or_else(|_| open(PROCESS_SYNCHRONIZE, pid));
+        match opened {
+            Ok(h) if start == 0 || creation_time_of(&h).is_none_or(|t| t == start) => handles.push(h),
+            _ => return Some(i),
+        }
+    }
+    if handles.is_empty() {
+        return None;
+    }
+    const MAX_WAIT: usize = 64;
+    loop {
+        for (chunk_idx, chunk) in handles.chunks(MAX_WAIT).enumerate() {
+            if cancelled() {
+                return None;
+            }
+            let raw: Vec<_> = chunk.iter().map(|h| h.as_raw_handle()).collect();
+            // SAFETY: `raw` holds valid process handles with SYNCHRONIZE access.
+            let r = unsafe { WaitForMultipleObjects(raw.len() as u32, raw.as_ptr(), 0, 100) };
+            let idx = r.wrapping_sub(WAIT_OBJECT_0) as usize;
+            if idx < raw.len() {
+                return Some(chunk_idx * MAX_WAIT + idx);
+            }
+        }
+    }
+}

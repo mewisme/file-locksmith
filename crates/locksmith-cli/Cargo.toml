@@ -16,3 +16,6 @@ locksmith-windows.workspace = true
 
 [lints]
 workspace = true
+
+[build-dependencies]
+locksmith-build = { path = "../locksmith-build" }

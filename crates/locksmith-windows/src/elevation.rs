@@ -102,3 +102,38 @@ pub fn relaunch_elevated(exe: &OsStr, parameters: &OsStr) -> Result<(), Relaunch
         })
     }
 }
+
+/// Like [`relaunch_elevated`] but waits for the elevated process and returns its exit code.
+pub fn run_elevated_and_wait(exe: &OsStr, parameters: &OsStr) -> Result<u32, RelaunchError> {
+    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
+    let verb = to_wide_nul(OsStr::new("runas"));
+    let file = to_wide_nul(exe);
+    let params = to_wide_nul(parameters);
+    // SAFETY: zero is a valid initial value for SHELLEXECUTEINFOW (all pointers null).
+    let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+    info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOCLOSEPROCESS;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = file.as_ptr();
+    info.lpParameters = params.as_ptr();
+    info.nShow = windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
+    // SAFETY: all string pointers outlive the call.
+    if unsafe { ShellExecuteExW(&mut info) } == 0 {
+        // SAFETY: reading the last error right after the failing call.
+        return Err(match unsafe { GetLastError() } {
+            ERROR_CANCELLED => RelaunchError::Cancelled,
+            e => RelaunchError::Failed(e),
+        });
+    }
+    if info.hProcess.is_null() {
+        return Ok(0);
+    }
+    // SAFETY: handle returned by ShellExecuteExW with SEE_MASK_NOCLOSEPROCESS.
+    let process = unsafe { OwnedHandle::from_raw_handle(info.hProcess) };
+    // SAFETY: valid process handle.
+    unsafe { WaitForSingleObject(process.as_raw_handle(), INFINITE) };
+    let mut code = 0u32;
+    // SAFETY: valid process handle and out pointer.
+    unsafe { GetExitCodeProcess(process.as_raw_handle(), &mut code) };
+    Ok(code)
+}
