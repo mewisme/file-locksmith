@@ -1,0 +1,102 @@
+//! Process identity, termination and image path.
+
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+
+use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_INVALID_PARAMETER, FILETIME, GetLastError};
+use windows_sys::Win32::System::Threading::{
+    GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, QueryFullProcessImageNameW,
+    TerminateProcess,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TerminateError {
+    /// The process no longer exists, or the pid now belongs to a different process instance.
+    Gone,
+    AccessDenied,
+    Other(u32),
+}
+
+fn open(access: u32, pid: u32) -> Result<OwnedHandle, u32> {
+    // SAFETY: plain value arguments.
+    let h = unsafe { OpenProcess(access, 0, pid) };
+    if h.is_null() {
+        // SAFETY: reading the last error right after the failing call.
+        return Err(unsafe { GetLastError() });
+    }
+    // SAFETY: valid handle we own.
+    Ok(unsafe { OwnedHandle::from_raw_handle(h) })
+}
+
+fn filetime(ft: &FILETIME) -> u64 {
+    (ft.dwHighDateTime as u64) << 32 | ft.dwLowDateTime as u64
+}
+
+fn creation_time_of(h: &OwnedHandle) -> Option<u64> {
+    let z = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+    let (mut c, mut e, mut k, mut u) = (z, z, z, z);
+    // SAFETY: valid handle with query rights; valid out pointers.
+    (unsafe { GetProcessTimes(h.as_raw_handle(), &mut c, &mut e, &mut k, &mut u) } != 0).then(|| filetime(&c))
+}
+
+/// Creation time (FILETIME ticks) of a live process, if it can be queried.
+pub fn creation_time(pid: u32) -> Option<u64> {
+    creation_time_of(&open(PROCESS_QUERY_LIMITED_INFORMATION, pid).ok()?)
+}
+
+/// Terminates exactly the process instance `(pid, start_time)`.
+///
+/// `start_time == 0` skips the identity check. The handle is opened once, the creation time is
+/// compared on that very handle, and only then is `TerminateProcess` called on it, so a reused
+/// PID can never be hit.
+pub fn terminate(pid: u32, start_time: u64, exit_code: u32) -> Result<(), TerminateError> {
+    let h = open(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, pid).or_else(|e| {
+        if e == ERROR_ACCESS_DENIED {
+            Err(e)
+        } else {
+            // e.g. PROCESS_QUERY_LIMITED_INFORMATION not grantable: terminate-only.
+            open(PROCESS_TERMINATE, pid)
+        }
+    });
+    let h = h.map_err(|e| match e {
+        ERROR_INVALID_PARAMETER => TerminateError::Gone,
+        ERROR_ACCESS_DENIED => TerminateError::AccessDenied,
+        other => TerminateError::Other(other),
+    })?;
+    if start_time != 0
+        && let Some(actual) = creation_time_of(&h)
+        && actual != start_time
+    {
+        return Err(TerminateError::Gone);
+    }
+    // SAFETY: valid handle with PROCESS_TERMINATE.
+    if unsafe { TerminateProcess(h.as_raw_handle(), exit_code) } != 0 {
+        Ok(())
+    } else {
+        // SAFETY: reading the last error right after the failing call.
+        Err(match unsafe { GetLastError() } {
+            ERROR_ACCESS_DENIED => TerminateError::AccessDenied,
+            e => TerminateError::Other(e),
+        })
+    }
+}
+
+/// Full image path of a process (`QueryFullProcessImageNameW`, needs only limited rights, unlike
+/// the original `GetModuleFileNameExW` which required `PROCESS_VM_READ`).
+pub fn image_path(pid: u32) -> Option<String> {
+    let h = open(PROCESS_QUERY_LIMITED_INFORMATION, pid).ok()?;
+    let mut buf = vec![0u16; 1024];
+    loop {
+        let mut len = buf.len() as u32;
+        // SAFETY: `buf` writable for `len` units.
+        let ok = unsafe { QueryFullProcessImageNameW(h.as_raw_handle(), 0, buf.as_mut_ptr(), &mut len) };
+        if ok != 0 {
+            return Some(String::from_utf16_lossy(&buf[..len as usize]));
+        }
+        // SAFETY: reading the last error right after the failing call.
+        if unsafe { GetLastError() } == windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER && buf.len() < 65536 {
+            buf.resize(buf.len() * 4, 0);
+            continue;
+        }
+        return None;
+    }
+}

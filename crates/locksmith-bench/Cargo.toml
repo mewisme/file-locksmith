@@ -1,0 +1,15 @@
+[package]
+name = "locksmith-bench"
+description = "Scan benchmark harness (dev only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+locksmith-core.workspace = true
+locksmith-windows.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_ProcessStatus"] }
+
+[lints]
+workspace = true
