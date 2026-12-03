@@ -2,7 +2,7 @@
 //! prints latency percentiles, CPU time, peak working set, handle counts and API counters.
 //!
 //! `locksmith-bench [--profile legacy|optimized|<custom>] [--iters N] [--warmup N]
-//!                  [--threads N] [--no-modules] [--object-cache] [--no-type-filter]
+//!                  [--threads N] [--no-modules] [--no-type-filter]
 //!                  [--legacy-modules] [--stall-ms N] [--json] <path>...`
 
 use std::time::{Duration, Instant};
@@ -70,7 +70,6 @@ fn main() {
                 opts.stall_timeout = Duration::from_millis(args.next().and_then(|v| v.parse().ok()).unwrap_or(200))
             }
             "--no-modules" => opts.include_modules = false,
-            "--object-cache" => opts.object_cache = true,
             "--no-type-filter" => opts.handle_strategy = HandleStrategy::QueryEveryHandle,
             "--legacy-modules" => opts.module_strategy = ModuleStrategy::LegacyKernelName,
             "--json" => json = true,

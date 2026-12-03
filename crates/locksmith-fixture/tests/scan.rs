@@ -18,6 +18,7 @@ fn find(r: &locksmith_core::ScanReport, pid: u32) -> Option<&ProcessResult> {
 
 #[test]
 fn one_file_one_process_with_metadata() {
+    let _serial = stall_lock();
     let dir = temp_dir("one");
     let f = dir.join("a.txt");
     std::fs::write(&f, "x").unwrap();
@@ -205,6 +206,7 @@ fn nonexistent_path_is_empty_but_flagged_incomplete() {
 
 #[test]
 fn unlocked_file_yields_genuinely_empty_complete_result() {
+    let _serial = stall_lock();
     let dir = temp_dir("free");
     let f = dir.join("a.txt");
     std::fs::write(&f, "x").unwrap();
@@ -227,6 +229,7 @@ fn exited_process_disappears_between_scans() {
 
 #[test]
 fn legacy_and_optimized_strategies_agree() {
+    let _serial = stall_lock();
     let dir = temp_dir("agree");
     let f = dir.join("a.txt");
     std::fs::write(&f, "x").unwrap();
@@ -337,6 +340,7 @@ mod stall {
 
     #[test]
     fn stalled_query_is_isolated_reported_and_cleaned_up() {
+        let _serial = stall_lock();
         let dir = temp_dir("stall");
         let (f1, f2) = (dir.join("1.txt"), dir.join("2.txt"));
         std::fs::write(&f1, "x").unwrap();
@@ -381,5 +385,28 @@ mod stall {
             std::thread::sleep(Duration::from_millis(100));
         }
         assert!(ok, "after the stall clears the full result is reported again");
+    }
+}
+
+mod terminate {
+    use super::*;
+    use locksmith_windows::process::{TerminateError, terminate};
+
+    #[test]
+    fn terminates_exactly_the_identified_instance() {
+        let dir = temp_dir("term");
+        let f = dir.join("a.txt");
+        std::fs::write(&f, "x").unwrap();
+        let mut fx = Fixture::hold(&[&f]);
+        let p = find(&scan(&[s(&f)]), fx.pid).cloned().expect("found");
+        assert_ne!(p.start_time, 0);
+
+        // A mismatching creation time means "a different process now owns this pid": refuse.
+        assert_eq!(terminate(p.pid, p.start_time + 1, 0), Err(TerminateError::Gone));
+        assert!(find(&scan(&[s(&f)]), fx.pid).is_some(), "still running after the refused attempt");
+
+        assert_eq!(terminate(p.pid, p.start_time, 0), Ok(()));
+        fx.kill_and_wait(); // reap
+        assert_eq!(terminate(p.pid, p.start_time, 0), Err(TerminateError::Gone), "already exited");
     }
 }

@@ -78,3 +78,10 @@ pub fn temp_dir(name: &str) -> PathBuf {
 pub fn s(p: &Path) -> String {
     p.to_str().expect("utf8 path").to_string()
 }
+
+/// Held by the stall test for its whole duration and by tests that assert a *complete* scan:
+/// a deliberately stuck handle is process-wide state and would make concurrent scans incomplete.
+pub fn stall_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}

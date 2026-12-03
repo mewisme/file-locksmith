@@ -97,7 +97,6 @@ pub struct Counters {
     pub type_queries: AtomicU64,
     pub file_type_calls: AtomicU64,
     pub name_queries: AtomicU64,
-    pub object_cache_hits: AtomicU64,
 }
 
 pub struct Config {
@@ -105,8 +104,6 @@ pub struct Config {
     pub threads: usize,
     /// Legacy mode: handles were not pre-filtered, so ask the kernel for each object's type.
     pub query_types: bool,
-    /// Skip name queries for file objects already resolved in this scan.
-    pub object_cache: bool,
     /// Test hook run just before the (potentially blocking) per-handle query.
     pub stall_hook: Option<StallHook>,
 }
@@ -129,8 +126,6 @@ struct Shared {
     start_times: HashMap<u32, u64>,
     queue: Mutex<Vec<Task>>,
     hits: Mutex<Vec<(u32, String)>>,
-    /// object address -> matched display (None = known non-match), per scan.
-    objects: Mutex<HashMap<usize, Option<String>>>,
     active: AtomicUsize,
     done: (Mutex<()>, Condvar),
     stalled: AtomicU32,
@@ -138,7 +133,6 @@ struct Shared {
     inaccessible_handles: AtomicU32,
     counters: Counters,
     query_types: bool,
-    object_cache: bool,
     stall_hook: Option<StallHook>,
 }
 
@@ -261,16 +255,6 @@ fn worker_main(shared: &Shared, state: &WorkerState) {
                 continue;
             }
 
-            if shared.object_cache
-                && let Some(cached) = shared.objects.lock().unwrap_or_else(|e| e.into_inner()).get(&fh.object).cloned()
-            {
-                shared.counters.object_cache_hits.fetch_add(1, Ordering::Relaxed);
-                if let Some(path) = cached {
-                    shared.hits.lock().unwrap_or_else(|e| e.into_inner()).push((fh.pid, path));
-                }
-                continue;
-            }
-
             let mut dup: HANDLE = std::ptr::null_mut();
             shared.counters.duplicates.fetch_add(1, Ordering::Relaxed);
             // SAFETY: valid process handle with PROCESS_DUP_HANDLE; out pointer is valid.
@@ -330,13 +314,8 @@ fn worker_main(shared: &Shared, state: &WorkerState) {
             }
             drop(dup);
 
-            if let Some(r) = result {
-                if shared.object_cache {
-                    shared.objects.lock().unwrap_or_else(|e| e.into_inner()).insert(fh.object, r.clone());
-                }
-                if let Some(path) = r {
-                    shared.hits.lock().unwrap_or_else(|e| e.into_inner()).push((fh.pid, path));
-                }
+            if let Some(Some(path)) = result {
+                shared.hits.lock().unwrap_or_else(|e| e.into_inner()).push((fh.pid, path));
             }
         }
         state.cur.store(IDLE, Ordering::Release);
@@ -401,7 +380,6 @@ pub fn resolve(files: Vec<FileHandle>, index: Arc<PathIndex>, start_times: HashM
         start_times,
         queue: Mutex::new(tasks),
         hits: Mutex::new(Vec::new()),
-        objects: Mutex::new(HashMap::new()),
         active: AtomicUsize::new(0),
         done: (Mutex::new(()), Condvar::new()),
         stalled: AtomicU32::new(0),
@@ -409,7 +387,6 @@ pub fn resolve(files: Vec<FileHandle>, index: Arc<PathIndex>, start_times: HashM
         inaccessible_handles: AtomicU32::new(0),
         counters: Counters::default(),
         query_types: cfg.query_types,
-        object_cache: cfg.object_cache,
         stall_hook: cfg.stall_hook.clone(),
     });
 
@@ -495,7 +472,6 @@ pub fn resolve(files: Vec<FileHandle>, index: Arc<PathIndex>, start_times: HashM
         type_queries: AtomicU64::new(c.type_queries.load(Ordering::Relaxed)),
         file_type_calls: AtomicU64::new(c.file_type_calls.load(Ordering::Relaxed)),
         name_queries: AtomicU64::new(c.name_queries.load(Ordering::Relaxed)),
-        object_cache_hits: AtomicU64::new(c.object_cache_hits.load(Ordering::Relaxed)),
     };
     Outcome {
         hits,

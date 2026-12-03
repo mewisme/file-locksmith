@@ -39,8 +39,6 @@ pub struct ScanOptions {
     pub module_strategy: ModuleStrategy,
     /// Scan loaded modules (the original does).
     pub include_modules: bool,
-    /// Reuse the resolved name for handles that share a file object within one scan.
-    pub object_cache: bool,
     /// Test hook that can simulate a stalled handle query (see [`StallHook`]).
     #[doc(hidden)]
     pub stall_hook: Option<StallHook>,
@@ -54,7 +52,6 @@ impl Default for ScanOptions {
             handle_strategy: HandleStrategy::CalibratedTypeFilter,
             module_strategy: ModuleStrategy::MappedName,
             include_modules: true,
-            object_cache: false,
             stall_hook: None,
         }
     }
@@ -97,7 +94,6 @@ pub struct ScanMetrics {
     pub duplicates: u64,
     pub type_queries: u64,
     pub name_queries: u64,
-    pub object_cache_hits: u64,
     pub modules_seen: u64,
 }
 
@@ -177,7 +173,6 @@ impl Scanner {
             stall_timeout: self.options.stall_timeout,
             threads,
             query_types: !snap.filtered_by_type,
-            object_cache: self.options.object_cache,
             stall_hook: self.options.stall_hook.clone(),
         };
         let outcome = name_query::resolve(snap.files, index.clone(), start_times, &cfg);
@@ -189,7 +184,6 @@ impl Scanner {
         m.duplicates = outcome.counters.duplicates.load(Ordering::Relaxed);
         m.type_queries = outcome.counters.type_queries.load(Ordering::Relaxed);
         m.name_queries = outcome.counters.name_queries.load(Ordering::Relaxed);
-        m.object_cache_hits = outcome.counters.object_cache_hits.load(Ordering::Relaxed);
         let mut hits = outcome.hits;
 
         // 5. Loaded modules.

@@ -2,6 +2,7 @@
 //!
 //! Usage: `locksmith-fixture <command> [args...]` where each command is one of
 //!   hold <path>...        open files (or directories) with full sharing
+//!   hold-many <file> <n>  n separate handles to one file (large handle table)
 //!   hold-excl <path>...   open files with no sharing at all
 //!   load-dll <path>...    load each DLL as a module of this process
 //!   pipe                  create a synchronous named pipe with a pending blocking read
@@ -62,6 +63,19 @@ fn main() {
                             .unwrap_or_else(|e| panic!("cannot open {p:?}: {e}"));
                         keep.push(f);
                     }
+                }
+            }
+            "hold-many" => {
+                // hold-many <file> <count>: <count> separate handles to one file.
+                let (p, n) = (&rest[0], rest[1].to_str().and_then(|v| v.parse::<usize>().ok()).expect("count"));
+                for _ in 0..n {
+                    keep.push(
+                        OpenOptions::new()
+                            .read(true)
+                            .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
+                            .open(p)
+                            .unwrap_or_else(|e| panic!("cannot open {p:?}: {e}")),
+                    );
                 }
             }
             "hold-excl" => {

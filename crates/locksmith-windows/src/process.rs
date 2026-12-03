@@ -4,9 +4,12 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 
 use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_INVALID_PARAMETER, FILETIME, GetLastError};
 use windows_sys::Win32::System::Threading::{
-    GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, QueryFullProcessImageNameW,
-    TerminateProcess,
+    GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
+    QueryFullProcessImageNameW, TerminateProcess,
 };
+
+/// `STILL_ACTIVE` exit code of a running process.
+const STILL_ACTIVE: u32 = 259;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TerminateError {
@@ -73,7 +76,14 @@ pub fn terminate(pid: u32, start_time: u64, exit_code: u32) -> Result<(), Termin
         Ok(())
     } else {
         // SAFETY: reading the last error right after the failing call.
-        Err(match unsafe { GetLastError() } {
+        let error = unsafe { GetLastError() };
+        // Terminating a process that has just exited reports "access denied": that is "gone".
+        let mut code = 0u32;
+        // SAFETY: valid handle and out pointer.
+        if unsafe { GetExitCodeProcess(h.as_raw_handle(), &mut code) } != 0 && code != STILL_ACTIVE {
+            return Err(TerminateError::Gone);
+        }
+        Err(match error {
             ERROR_ACCESS_DENIED => TerminateError::AccessDenied,
             e => TerminateError::Other(e),
         })
