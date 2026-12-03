@@ -3,7 +3,7 @@
 //! Newlines are `\n`; the CLI binary translates them to `\r\n` on output like the
 //! original (`std::wcout` in text mode).
 
-pub const CLI_USAGE: &str = "Usage: FileLocksmithCLI.exe [options] <path1> [path2] ...\nOptions:\n  --kill      Kill processes locking the files\n  --json      Output results in JSON format\n  --wait      Wait for files to be unlocked\n  --timeout   Timeout in milliseconds for --wait\n  --help      Show this help message\n";
+pub const CLI_USAGE: &str = "Usage: file-locksmith.exe [options] <path1> [path2] ...\nOptions:\n  --kill      Kill processes locking the files\n  --json      Output results in JSON format\n  --wait      Wait for files to be unlocked\n  --timeout   Timeout in milliseconds for --wait\n  --help      Show this help message\n";
 pub const CLI_NO_PROCESSES: &str = "No processes found locking the file(s).\n";
 pub const CLI_HEADER: &str = "PID\tUser\tProcess\n";
 pub const CLI_ERROR_NO_PATHS: &str = "Error: No paths specified.\n";
@@ -41,3 +41,6 @@ pub mod ui {
     pub const USER: &str = "User";
     pub const SHOW_PROCESS_FILES: &str = "Show files";
 }
+
+/// Explorer context menu entry text (the original: "Unlock with File Locksmith").
+pub const CONTEXT_MENU_CAPTION: &str = "Unlock with File Locksmith RS";

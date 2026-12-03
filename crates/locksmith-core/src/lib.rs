@@ -4,6 +4,7 @@
 //! model, output formatting and the CLI state machine are all testable on any host.
 
 pub mod cli;
+pub mod display;
 pub mod fold;
 pub mod json;
 pub mod model;
