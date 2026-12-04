@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/). The section of a releas
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-04
 ### Changed
 - The PowerShell one-liner now opens the interactive setup wizard instead of installing silently. `FILELOCKSMITHRS_SILENT=1` restores the unattended install.
 - **End task is refused for the Explorer process that runs the desktop and taskbar** (the owner of the shell window). A folder open in Explorer lists `explorer.exe` as a locker, and ending it killed the shell; Windows stops restarting a shell that is killed repeatedly, which leaves a black desktop and no taskbar. The button is disabled with a tooltip, and `--kill` reports it as not terminated. Other `explorer.exe` processes (folder windows) can still be ended. This deviates from PowerToys, which ends any process.
@@ -45,7 +46,8 @@ First release. Behavior reference: PowerToys File Locksmith at commit `ae2e7807a
 ### Known limitations
 - Verified only on Windows 11 x64 at 100% DPI; Windows 10, ARM64, other DPI scales and a real UAC consent prompt are untested. See `docs/STATUS.md`.
 
-[Unreleased]: https://github.com/mewisme/file-locksmith/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/mewisme/file-locksmith/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/mewisme/file-locksmith/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/mewisme/file-locksmith/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/mewisme/file-locksmith/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/mewisme/file-locksmith/releases/tag/v0.1.0
