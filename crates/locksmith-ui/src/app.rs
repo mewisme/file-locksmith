@@ -59,6 +59,51 @@ pub struct Locksmith {
 
 static NEXT_KEY: AtomicU64 = AtomicU64::new(1);
 
+/// Top-left (physical pixels) that centers a window with the given client size (DIPs) in the work area of the monitor
+/// the mouse is on (that is where the Explorer click that started us happened). `None` if the system cannot say.
+fn centered_position(client_w: f64, client_h: f64) -> Option<ScreenPoint> {
+    use windows_sys::Win32::Foundation::{POINT, RECT};
+    use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint};
+    use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, SM_CXPADDEDBORDER, SM_CXSIZEFRAME};
+
+    let mut cursor = POINT { x: 0, y: 0 };
+    // SAFETY: valid out pointer.
+    if unsafe { GetCursorPos(&mut cursor) } == 0 {
+        return None;
+    }
+    // SAFETY: plain value argument; NEAREST always yields a monitor.
+    let monitor = unsafe { MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        rcMonitor: RECT { left: 0, top: 0, right: 0, bottom: 0 },
+        rcWork: RECT { left: 0, top: 0, right: 0, bottom: 0 },
+        dwFlags: 0,
+    };
+    // SAFETY: `info.cbSize` is set; valid out pointer.
+    if unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
+        return None;
+    }
+    let (mut dpi_x, mut dpi_y) = (96u32, 96u32);
+    // SAFETY: valid monitor and out pointers.
+    if unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) } != 0 {
+        dpi_x = 96;
+    }
+    let scale = f64::from(dpi_x) / 96.0;
+    // Outer size: the title bar is drawn inside the client area (extended title bar), so only the invisible
+    // resize borders are added: left, right and bottom (measured: 664x600 DIP client -> 680x608 outer at 100%).
+    // SAFETY: plain value arguments.
+    let border =
+        unsafe { GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi_x) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi_x) };
+    let w = (client_w * scale).round() as i32 + 2 * border;
+    let h = (client_h * scale).round() as i32 + border;
+    let work = info.rcWork;
+    // Never start with the title bar above or the window left of the work area.
+    let x = (work.left + (work.right - work.left - w) / 2).max(work.left);
+    let y = (work.top + (work.bottom - work.top - h) / 2).max(work.top);
+    Some(ScreenPoint::new(x, y))
+}
+
 fn icon_file() -> Option<String> {
     let dir = std::env::temp_dir().join("FileLocksmithRS");
     std::fs::create_dir_all(&dir).ok()?;
@@ -399,6 +444,10 @@ impl Component for Locksmith {
             .constraints(WindowConstraints { min_width: Some(466.0), min_height: Some(288.0), ..Default::default() });
         if let Some(icon) = icon_file() {
             visuals = visuals.icon(icon);
+        }
+        // Read only from the first declaration: the window opens centered on the screen the user is working on.
+        if let Some(position) = centered_position(664.0, 600.0) {
+            visuals = visuals.initial_position(position);
         }
         ctx.window_visuals(visuals);
         ctx.on_color_scheme(ctx.callback(Msg::Scheme));
