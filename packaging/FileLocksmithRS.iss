@@ -1,6 +1,6 @@
 ; FileLocksmithRS installer (Inno Setup 6.3+).
 ;
-;   ISCC.exe /DVersion=0.1.1 /DArch=amd64 packaging\FileLocksmithRS.iss
+;   ISCC.exe /DVersion=0.1.2 /DArch=amd64 packaging\FileLocksmithRS.iss
 ;
 ; Normally invoked by packaging\build.ps1, which first assembles the bundle this script packs
 ; (executables, shell DLL, signed sparse MSIX and its public certificate).
@@ -13,7 +13,7 @@
 ; it again so nothing registered outlives the files.
 
 #ifndef Version
-  #define Version "0.1.1"
+  #define Version "0.1.2"
 #endif
 #ifndef Arch
   #define Arch "amd64"

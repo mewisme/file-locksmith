@@ -6,6 +6,12 @@ project uses [Semantic Versioning](https://semver.org/). The section of a releas
 
 ## [Unreleased]
 
+## [0.1.2]
+
+### Added
+- The window shows a footer with the version, the author (Mew) and a GitHub link that opens the project page.
+- CLI: `--about` prints the version, author and project link; `--open-repo` opens the project page in the default browser.
+
 ## [0.1.1]
 
 ### Fixed
@@ -32,6 +38,7 @@ First release. Behavior reference: PowerToys File Locksmith at commit `ae2e7807a
 ### Known limitations
 - Verified only on Windows 11 x64 at 100% DPI; Windows 10, ARM64, other DPI scales and a real UAC consent prompt are untested. See `docs/STATUS.md`.
 
-[Unreleased]: https://github.com/mewisme/file-locksmith/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/mewisme/file-locksmith/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/mewisme/file-locksmith/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/mewisme/file-locksmith/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/mewisme/file-locksmith/releases/tag/v0.1.0
