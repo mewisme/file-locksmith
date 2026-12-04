@@ -1,7 +1,7 @@
 <#
  Writes the CHANGELOG.md section of a version to a file, for use as the GitHub release notes.
 
-   powershell -File packaging\release-notes.ps1 -Version 0.1.0 -Out dist\release-notes.md
+   powershell -File packaging\release-notes.ps1 -Version 0.1.1 -Out dist\release-notes.md
 
  Fails when the section is missing or empty, so a release cannot be published without a changelog entry.
 #>

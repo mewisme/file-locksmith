@@ -27,7 +27,7 @@ fn rc_escape(p: &Path) -> String {
 /// Compiles the resources and wires the manifest; call from `main()` of `build.rs`.
 pub fn embed(res: &Resource) {
     let root = workspace_root();
-    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.1.0".into());
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.1.1".into());
     let mut nums: Vec<u32> = version.split('.').filter_map(|p| p.parse().ok()).collect();
     nums.resize(4, 0);
     let ver_commas = format!("{},{},{},{}", nums[0], nums[1], nums[2], nums[3]);
