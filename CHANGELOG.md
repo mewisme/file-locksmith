@@ -6,6 +6,9 @@ project uses [Semantic Versioning](https://semver.org/). The section of a releas
 
 ## [Unreleased]
 
+### Changed
+- The PowerShell one-liner now opens the interactive setup wizard instead of installing silently. `FILELOCKSMITHRS_SILENT=1` restores the unattended install.
+
 ## [0.1.2]
 
 ### Added

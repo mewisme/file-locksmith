@@ -101,9 +101,9 @@ Filename: "{app}\{#SetupExe}"; Parameters: "register --dir ""{app}"" --quiet"; S
 Filename: "{app}\{#SetupExe}"; Parameters: "register --dir ""{app}"" --quiet --no-prompt"; Flags: runhidden waituntilterminated; Tasks: shellext; Check: WizardSilent
 
 [UninstallRun]
-Filename: "{app}\{#SetupExe}"; Parameters: "unregister --dir ""{app}"" --quiet"; RunOnceId: "UnregisterExplorerIntegration"; Flags: runhidden waituntilterminated; Check: not UninstallSilent
+Filename: "{app}\{#SetupExe}"; Parameters: "unregister --dir ""{app}"" --quiet"; RunOnceId: "UnregisterExplorerIntegration"; Flags: runhidden waituntilterminated; Check: not IsSilentUninstall
 ; A silent uninstall never shows a UAC prompt; the (public) package certificate stays trusted unless it runs elevated.
-Filename: "{app}\{#SetupExe}"; Parameters: "unregister --dir ""{app}"" --quiet --no-prompt"; RunOnceId: "UnregisterExplorerIntegrationSilent"; Flags: runhidden waituntilterminated; Check: UninstallSilent
+Filename: "{app}\{#SetupExe}"; Parameters: "unregister --dir ""{app}"" --quiet --no-prompt"; RunOnceId: "UnregisterExplorerIntegrationSilent"; Flags: runhidden waituntilterminated; Check: IsSilentUninstall
 
 [UninstallDelete]
 ; Leftovers of shell DLLs that were locked during an upgrade, and the diagnostic log we created.
@@ -185,6 +185,22 @@ begin
   end
   else if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
     AddToPath(ExpandConstant('{app}'));
+end;
+
+var
+  SilentUninstall: Boolean;
+
+// `UninstallSilent` may only be called while uninstalling, but Setup also evaluates [UninstallRun] checks while
+// writing the uninstall information. Read it once in InitializeUninstall and let the checks use the copy.
+function InitializeUninstall(): Boolean;
+begin
+  SilentUninstall := UninstallSilent;
+  Result := True;
+end;
+
+function IsSilentUninstall(): Boolean;
+begin
+  Result := SilentUninstall;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

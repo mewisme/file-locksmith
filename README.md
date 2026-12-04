@@ -50,13 +50,12 @@ irm https://get.mewis.me/file-locksmith.ps1 | iex
 **Or download** `FileLocksmithRS_<version>_windows_amd64_setup.exe` from the [releases page](https://github.com/mewisme/file-locksmith/releases) and run it
 (a portable `FileLocksmithRS_<version>_windows_amd64.zip` with `FileLocksmithRSSetup.exe` is published too).
 
-The installer is per user (no administrator needed), adds the Start menu entry, puts `FileLocksmithRSCLI.exe` on `PATH` (a task you can untick) and registers the
-Explorer menu. Registering the **Windows 11** menu needs **one UAC prompt** in the interactive installer: Windows only loads a sparse package whose signing certificate is trusted
-machine-wide. Declining keeps the classic menu (*Show more options*) fully working.
+The one-liner opens the **setup wizard** so you can review and click through the installation. It is per user by default (no administrator needed), adds the Start menu entry, puts `FileLocksmithRSCLI.exe` on `PATH` (a task you can untick) and registers the
+Explorer menu.
 
-**A silent installer (`/VERYSILENT`) never shows a UAC prompt**, so on its own it registers only the classic menu (*Show more options*) unless it is already elevated.
-The PowerShell one-liner therefore runs `FileLocksmithRSSetup register` right after the silent install: expect **one UAC prompt** (none from an elevated shell) that enables the Windows 11 menu entry;
-set `FILELOCKSMITHRS_NO_PROMPT=1` to skip it. To enable the modern entry later:
+In the wizard, enabling the Windows 11 menu asks for **one UAC approval** (Windows only loads a sparse package whose certificate is trusted machine-wide); declining keeps the classic menu.
+
+For an unattended install set `FILELOCKSMITHRS_SILENT=1` (or run the setup exe with `/VERYSILENT`). A silent installer never shows UAC, so it registers only the classic menu unless it is already elevated; the one-liner then runs `FileLocksmithRSSetup register` once (one UAC prompt, skipped with `FILELOCKSMITHRS_NO_PROMPT=1`). To enable the modern entry later:
 `& "$env:LOCALAPPDATA\Programs\FileLocksmithRS\FileLocksmithRSSetup.exe" register --dir "$env:LOCALAPPDATA\Programs\FileLocksmithRS"` (one prompt).
 A silent uninstall likewise leaves the (public) package certificate trusted unless it runs elevated.
 
@@ -65,7 +64,8 @@ A silent uninstall likewise leaves the (public) package certificate trusted unle
 | `FILELOCKSMITHRS_VERSION` | release tag to install (default: latest) |
 | `FILELOCKSMITHRS_INSTALL_DIR` | install location (default `%LOCALAPPDATA%\Programs\FileLocksmithRS`) |
 | `FILELOCKSMITHRS_ALL_USERS` | `1` for a machine-wide install (elevated shell) |
-| `FILELOCKSMITHRS_NO_PROMPT` | `1` to never show a UAC prompt (classic context menu only) |
+| `FILELOCKSMITHRS_SILENT` | `1` for an unattended install (no wizard); default is the interactive wizard |
+| `FILELOCKSMITHRS_NO_PROMPT` | with `SILENT`: `1` to never show a UAC prompt (classic context menu only) |
 
 Silent install of a downloaded installer: `FileLocksmithRS_<version>_windows_amd64_setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`
 
