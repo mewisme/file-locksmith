@@ -1,6 +1,6 @@
 # Third-party notices
 
-File Locksmith RS is an independent, community Rust reimplementation of the behavior of
+FileLocksmithRS is an independent, community Rust reimplementation of the behavior of
 Microsoft PowerToys "File Locksmith". It is not affiliated with or endorsed by Microsoft.
 
 Behavior, user-visible strings, and layout were derived from reading the PowerToys source

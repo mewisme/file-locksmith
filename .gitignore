@@ -3,3 +3,7 @@
 *.log
 /benchmarks/results/*.tmp
 /dist
+*.pfx
+__pycache__/
+*.pyc
+/benchmarks/results/latest.json

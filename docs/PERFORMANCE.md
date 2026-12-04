@@ -76,7 +76,7 @@ Findings (see below for the one that was rejected):
 | Scan peak working set (CLI/bench) | ~17 MB (legacy re-impl.) | 14-15 MB |
 | Handle count before/after 10-30 repeated scans | -- | unchanged (77 -> 77, asserted in `repeated_scans_do_not_leak_handles`) |
 | Windows API calls per scan (type filter on) | -- | 5.5k `DuplicateHandle`, 3.3k name queries, 0 type queries (legacy: 72k / 3.3k / 51k) |
-| Executables | n/a | CLI 296 KiB, UI 2.1 MiB, shell DLL 229 KiB, setup 399 KiB |
+| Executables (release, stripped) | n/a | CLI 292 KiB, UI 2.1 MiB, shell DLL 247 KiB, setup 403 KiB |
 | Elevated, SeDebug (drive-wide ntdll scan) | 239 processes | 239 processes (inaccessible: 101 -> 8) |
 | Explorer invocation overhead | n/a | in-process hand-off = one `CreateFileMapping` + `CreateProcess` (milliseconds), no thread kept in Explorer |
 
@@ -84,4 +84,6 @@ Not measured: allocation counts (no allocator instrumentation was added), Explor
 UI frame times.
 
 Reproduce: `cargo build --release` then `python benchmarks/run.py`, `python benchmarks/ablation.py`,
-`python benchmarks/ui_startup.py` (the reference columns need PowerToys installed per user).
+`python benchmarks/ui_startup.py` (the reference columns need PowerToys installed per user). `python benchmarks/report.py
+benchmarks/results/run1.json benchmarks/results/run1b.json` renders the table above. Result files are anonymized before they are
+written (`benchmarks/scrub.py`): no machine name, user profile or temp paths, so they can be shared as they are.

@@ -4,10 +4,10 @@
 locksmith-core      platform independent: PathIndex, result model, CLI state machine, JSON, display helpers, strings
 locksmith-windows   unsafe FFI boundary: handle table, name queries, modules, process list, termination, elevation
 locksmith-ipc       codec + Windows transport (inherited / named mapping), strict validation
-locksmith-cli       file-locksmith.exe   (core::cli + windows scanner)
-locksmith-ui        file-locksmith-ui.exe (WinUI 3 via windows-reactor)
-locksmith-shell     locksmith_shell.dll   (IExplorerCommand + IContextMenu)
-locksmith-setup     file-locksmith-setup.exe (per-user install / uninstall / settings)
+locksmith-cli       FileLocksmithRSCLI.exe      (core::cli + windows scanner)
+locksmith-ui        FileLocksmithRS.exe         (WinUI 3 via windows-reactor)
+locksmith-shell     filelocksmithrs_shell.dll   (IExplorerCommand + IContextMenu)
+locksmith-setup     FileLocksmithRSSetup.exe    (registration helper called by the Inno Setup installer; also a standalone per-user installer)
 locksmith-build     build.rs helper (icon, version info, manifest)
 locksmith-fixture   dev: lock-holding processes; hosts the scanner/CLI integration tests
 locksmith-bench     dev: scan benchmark harness
@@ -66,7 +66,7 @@ Original: shared `last-run.log`. Here, per invocation and in memory:
   lying counts and invalid UTF-16 rejected (unit + fuzz-style tests). A request can only name paths to query.
 
 ## Explorer integration
-* `locksmith_shell.dll` has two COM classes with own CLSIDs (`{5EEF415D-...}` modern, `{9A41E270-...}` classic); `DllCanUnloadNow` counts live objects;
+* `filelocksmithrs_shell.dll` has two COM classes with own CLSIDs (`{5EEF415D-...}` modern, `{9A41E270-...}` classic); `DllCanUnloadNow` counts live objects;
   COM interface pointers are held as `AgileReference`.
 * Modern menu: sparse MSIX `FileLocksmithRS.ContextMenu` (`Directory` and `*`). The package declares a dependency on the Windows App
   Runtime framework because **processes started from Explorer inherit the package identity** and an identity-bearing process cannot use the
@@ -74,10 +74,14 @@ Original: shared `last-run.log`. Here, per invocation and in memory:
 * Classic menu: `HKCU\Software\Classes\{AllFileSystemObjects,Drive}\ShellEx\ContextMenuHandlers\FileLocksmithRS`.
 * Settings (`HKCU\Software\FileLocksmithRS`: `Enabled`, `ShowInExtendedContextMenu`) change behavior immediately (read on every call):
   disabled hides both handlers; extended-only hides the modern entry and shows the classic one only with Shift.
-* Installer: per-user; copies files, registers the classic handler, trusts the package certificate in `LocalMachine\TrustedPeople`
-  through one short elevated helper (Windows refuses to deploy a package whose signer is not trusted machine-wide; verified), registers the
-  package through `PackageManager`, writes the uninstall entry. Locked DLLs are renamed aside on upgrade; uninstall removes package,
-  certificate, keys, settings and files (the running uninstaller hands off to a copy in `%TEMP%`).
+* Installer: an Inno Setup script (`packaging/FileLocksmithRS.iss`) copies the files, creates the shortcuts and the optional `PATH`
+  entry, then runs `FileLocksmithRSSetup.exe register --dir <app>`, which registers the classic handler, trusts the package
+  certificate in `LocalMachine\TrustedPeople` through one short elevated helper (Windows refuses to deploy a package whose signer is not
+  trusted machine-wide; verified) and registers the package through `PackageManager`. The uninstaller runs `unregister --dir <app>`
+  first (package, certificate, keys, settings), then Inno deletes the files. A shell DLL that Explorer still has loaded is renamed aside
+  during an upgrade (`*.old-*`) and moved to `%TEMP%` during uninstall. Each release carries a freshly generated self-signed
+  certificate named `CN=FileLocksmithRS`; trusting a new one removes the stale same-name trust left by an earlier release.
+  `FileLocksmithRSSetup.exe install|uninstall` (no Inno) remains available for the portable zip.
 
 ## UI framework decision
 `windows-reactor` 0.101 (real WinUI 3, Mica, Expander, ContentDialog, ProgressRing) was spiked first and reproduces the layout with small

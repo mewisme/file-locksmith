@@ -14,7 +14,9 @@ developer mode on, per-user PowerToys 0.102.3101.0 installed as the reference. *
 * IPC codec and transport (inherited and named hand-off, 8 concurrent launches, malformed input).
 * Explorer handlers: in-process COM tests of both classes (title, icon, state, multi-selection, Unicode, enable/extended-only, unloadability) and
   real-Explorer end-to-end (menu entry present, click launches the UI with the selection) on the installed build.
-* Installer: isolated-registry tests; full real install and uninstall cycles verified (package, certificate, registry, files, PATH untouched when not requested).
+* Installer: isolated-registry tests (3); real silent runs of the Inno Setup installer on this machine: install, upgrade over an existing install,
+  then `unins000.exe /VERYSILENT` left no files, package, certificate trust, Uninstall entry, `PATH` entry, shortcut, registry key or log behind.
+  After the install, real Explorer showed the entry (modern and classic menu invocation) and a click started the UI with the selected file.
 * UI: visual comparison (dark/light, collapsed/expanded/empty/dialogs); End task terminates only the chosen process and the row disappears;
   elevated restart preserves the paths and shows "Administrator: File Locksmith" without the restart button.
 
@@ -22,12 +24,15 @@ developer mode on, per-user PowerToys 0.102.3101.0 installed as the reference. *
 * Elevated scanning: verified with silent UAC (same counts as the reference when elevated). The UAC consent UI itself and "declined" path were not exercised.
 * UI at 100% DPI only; keyboard/screen-reader behavior of expanders and dialogs not tested.
 * Classic menu on Windows 11 verified in the menu this machine shows; the Windows 11 *modern* menu layout was not isolated (the machine uses the legacy menu).
+* Installer: only the per-user (`/CURRENTUSER`) mode was run. `/ALLUSERS` (machine-wide, HKLM `PATH`) was not; the Explorer registration it performs is still per user.
+  `install.ps1` was parse-checked and its uninstall branch run locally; its download/install branch and the release workflow need a published release to be exercised.
+  The GitHub Actions workflows (`.github/workflows`) have not been run.
 * Package deployment requires a certificate trusted machine-wide (admin once). Not tested on a machine without developer mode other than via that mechanism.
 
 ## Missing or different from the original (deliberate)
-* No PowerToys Settings integration or GPO check; the two settings live in `HKCU\Software\FileLocksmithRS` and are changed with `file-locksmith-setup`.
-* CLI usage text names `file-locksmith.exe`; CLI/UI output is UTF-8 (the original loses non-ASCII when redirected).
-* Context menu text is "Unlock with File Locksmith RS" and the app uses its own icon, CLSIDs, package identity and paths.
+* No PowerToys Settings integration or GPO check; the two settings live in `HKCU\Software\FileLocksmithRS` and are changed with `FileLocksmithRSSetup enable|disable|extended-menu`.
+* CLI usage text names `FileLocksmithRSCLI.exe` (the original names `FileLocksmithCLI.exe`); CLI/UI output is UTF-8 (the original loses non-ASCII when redirected).
+* Context menu text is "Unlock with FileLocksmithRS" and the app uses its own icon, CLSIDs, package identity and paths.
 * x64 only (the NT structure layouts are 64-bit; ARM64 untested).
 * The classic menu has no dedicated "Show more options" de-duplication beyond what Windows does.
 
