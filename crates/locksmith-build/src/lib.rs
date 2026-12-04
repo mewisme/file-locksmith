@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 pub struct Resource<'a> {
     /// `FileDescription` shown in Explorer's properties.
     pub description: &'a str,
-    /// Original file name, e.g. `file-locksmith.exe`.
+    /// Original file name, e.g. `FileLocksmithRSCLI.exe`.
     pub file_name: &'a str,
     /// Embed the application icon.
     pub icon: bool,
@@ -58,7 +58,7 @@ BEGIN
             VALUE "InternalName", "{file}"
             VALUE "LegalCopyright", "MIT License. Independent reimplementation; not affiliated with Microsoft."
             VALUE "OriginalFilename", "{file}"
-            VALUE "ProductName", "File Locksmith RS"
+            VALUE "ProductName", "FileLocksmithRS"
             VALUE "ProductVersion", "{ver_text}"
         END
     END

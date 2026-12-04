@@ -114,7 +114,7 @@ mod tests {
         assert!(is_system_user("SYSTEM"));
         assert!(is_system_user(" localsystem "));
         assert!(is_system_user("System"));
-        assert!(!is_system_user("Mew"));
+        assert!(!is_system_user("alice"));
         assert!(!is_system_user("NT AUTHORITY\\SYSTEM"));
         assert!(!is_system_user(""));
     }

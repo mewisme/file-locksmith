@@ -1,4 +1,4 @@
-//! Explorer integration for File Locksmith RS.
+//! Explorer integration for FileLocksmithRS.
 //!
 //! Explorer is a critical host process, so this DLL does the bare minimum inside it: read two
 //! registry flags, collect the selected file system paths, and start the UI process with the

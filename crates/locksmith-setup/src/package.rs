@@ -6,8 +6,8 @@ use windows::Foundation::Uri;
 use windows::Management::Deployment::{AddPackageOptions, PackageManager, RemovalOptions};
 use windows::core::HSTRING;
 
-/// `PackageFamilyName` of `FileLocksmithRS.ContextMenu` signed by `CN=File Locksmith RS`.
-pub const FAMILY: &str = "FileLocksmithRS.ContextMenu_jebf9p99ywcjg";
+/// `PackageFamilyName` of `FileLocksmithRS.ContextMenu` signed by `CN=FileLocksmithRS`.
+pub const FAMILY: &str = "FileLocksmithRS.ContextMenu_ycpa60tzyw3ft";
 
 /// Full name of the registered package for the current user, if any.
 pub fn registered() -> Option<String> {

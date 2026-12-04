@@ -5,7 +5,7 @@ use std::ffi::c_void;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use locksmith_shell::{CAPTION, CLSID_CLASSIC, CLSID_MODERN, DllCanUnloadNow, DllGetClassObject};
+use filelocksmithrs_shell::{CAPTION, CLSID_CLASSIC, CLSID_MODERN, DllCanUnloadNow, DllGetClassObject};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize, IClassFactory, IDataObject,
@@ -86,7 +86,7 @@ fn set_setting(name: &str, value: Option<u32>) {
 fn both_handlers_work_end_to_end() {
     // The handlers locate the UI executable next to the module; in-process that is this test exe.
     let exe_dir = std::env::current_exe().unwrap().parent().unwrap().to_path_buf();
-    let ui = exe_dir.join("file-locksmith-ui.exe");
+    let ui = exe_dir.join("FileLocksmithRS.exe");
     std::fs::copy(PROBE, &ui).unwrap();
     let out = exe_dir.join("probe-out.txt");
 
@@ -98,7 +98,7 @@ fn both_handlers_work_end_to_end() {
     std::fs::write(&f2, "x").unwrap();
 
     // SAFETY: the test executable carries the same icon resource as the DLL.
-    locksmith_shell::set_module_for_tests(unsafe {
+    filelocksmithrs_shell::set_module_for_tests(unsafe {
         windows::Win32::System::LibraryLoader::GetModuleHandleW(None).unwrap().0 as isize
     });
 

@@ -8,7 +8,7 @@ from pywinauto import Desktop
 from pywinauto.keyboard import send_keys
 
 path = sys.argv[1]
-caption = sys.argv[sys.argv.index("--caption") + 1] if "--caption" in sys.argv else "Unlock with File Locksmith RS"
+caption = sys.argv[sys.argv.index("--caption") + 1] if "--caption" in sys.argv else "Unlock with FileLocksmithRS"
 subprocess.Popen(["explorer.exe", f"/select,{path}"])
 time.sleep(4)
 if "--classic" in sys.argv:

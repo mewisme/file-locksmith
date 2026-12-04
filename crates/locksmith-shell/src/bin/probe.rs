@@ -1,4 +1,4 @@
-//! Test probe standing in for `file-locksmith-ui.exe`: writes the received paths next to itself.
+//! Test probe standing in for `FileLocksmithRS.exe`: writes the received paths next to itself.
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let out = std::env::current_exe().map(|e| e.with_file_name("probe-out.txt")).unwrap_or_default();

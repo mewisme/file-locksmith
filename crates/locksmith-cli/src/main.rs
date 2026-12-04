@@ -1,4 +1,4 @@
-//! `file-locksmith`: command-line front end. Behavior mirrors PowerToys `FileLocksmithCLI`
+//! `FileLocksmithRSCLI`: command-line front end. Behavior mirrors PowerToys `FileLocksmithCLI`
 //! (see `locksmith_core::cli`); this file only wires the OS services in.
 
 use std::io::Write;

@@ -4,9 +4,15 @@ description = "Explorer integration: IExplorerCommand (Windows 11 modern menu) a
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
 
 [lib]
+name = "filelocksmithrs_shell"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

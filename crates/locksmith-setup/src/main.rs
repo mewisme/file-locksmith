@@ -1,11 +1,13 @@
-//! `file-locksmith-setup`: per-user installer / uninstaller.
+//! `FileLocksmithRSSetup`: per-user installer / uninstaller.
 //!
 //! ```text
-//! file-locksmith-setup install   [--dir <path>] [--add-to-path] [--no-modern-menu] [--quiet]
-//! file-locksmith-setup uninstall [--quiet]
-//! file-locksmith-setup status
-//! file-locksmith-setup enable | disable
-//! file-locksmith-setup extended-menu on|off
+//! FileLocksmithRSSetup install   [--dir <path>] [--add-to-path] [--no-modern-menu] [--quiet]
+//! FileLocksmithRSSetup uninstall [--quiet]
+//! FileLocksmithRSSetup register   --dir <path> [--no-modern-menu] [--quiet]
+//! FileLocksmithRSSetup unregister --dir <path> [--quiet]
+//! FileLocksmithRSSetup status
+//! FileLocksmithRSSetup enable | disable
+//! FileLocksmithRSSetup extended-menu on|off
 //! ```
 //!
 //! Everything is per user (`HKCU`, `%LOCALAPPDATA%`). The one machine-wide step is trusting the
@@ -24,13 +26,15 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 fn usage() -> &'static str {
-    "File Locksmith RS setup\n\
+    "FileLocksmithRS setup\n\
      \n\
-     usage: file-locksmith-setup <command> [options]\n\
+     usage: FileLocksmithRSSetup <command> [options]\n\
      \n\
      commands:\n\
      \x20 install [--dir <path>] [--add-to-path] [--no-modern-menu] [--quiet]\n\
      \x20 uninstall [--quiet]\n\
+     \x20 register --dir <path> [--no-modern-menu] [--quiet]   registration only (used by the Inno Setup installer)\n\
+     \x20 unregister --dir <path> [--quiet]                    undo `register` (used by the Inno Setup uninstaller)\n\
      \x20 status\n\
      \x20 enable | disable           show / hide the context menu entry\n\
      \x20 extended-menu on|off       only show the entry in the Shift (extended) menu\n"
@@ -57,10 +61,30 @@ fn main() -> ExitCode {
                 source: None,
                 add_to_path: args.iter().any(|a| a == "--add-to-path"),
                 modern_menu: !args.iter().any(|a| a == "--no-modern-menu"),
+                managed: false,
                 registry: install::Registry::real(),
             };
             install::install(&opts, &say)
         }
+        "register" => match flag_value("--dir") {
+            // Called by the Inno Setup installer after it copied the files: registration only.
+            Some(dir) => install::install(
+                &install::InstallOptions {
+                    dir: Some(PathBuf::from(dir.clone())),
+                    source: Some(PathBuf::from(dir)),
+                    add_to_path: false,
+                    modern_menu: !args.iter().any(|a| a == "--no-modern-menu"),
+                    managed: true,
+                    registry: install::Registry::real(),
+                },
+                &say,
+            ),
+            None => Err(install::Error::Usage),
+        },
+        "unregister" => match flag_value("--dir") {
+            Some(dir) => install::unregister_managed(&install::Registry::real(), &PathBuf::from(dir), &say),
+            None => Err(install::Error::Usage),
+        },
         "uninstall" => install::uninstall(&install::Registry::real(), &say),
         "uninstall-from-temp" => {
             // Internal: the copy of this exe that runs from %TEMP% so the install dir can be deleted.
@@ -94,7 +118,7 @@ fn main() -> ExitCode {
     };
     if interactive {
         match &result {
-            Ok(()) => println!("\nFile Locksmith RS is installed. Press Enter to close."),
+            Ok(()) => println!("\nFileLocksmithRS is installed. Press Enter to close."),
             Err(e) => println!("\nInstallation failed: {e}\nPress Enter to close."),
         }
         let _ = std::io::stdin().read_line(&mut String::new());

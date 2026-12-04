@@ -1,4 +1,4 @@
-//! Platform-independent core of File Locksmith RS.
+//! Platform-independent core of FileLocksmithRS.
 //!
 //! Nothing in this crate touches the operating system: path matching, the result
 //! model, output formatting and the CLI state machine are all testable on any host.

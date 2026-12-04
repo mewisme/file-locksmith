@@ -1,4 +1,4 @@
-//! End-to-end tests of the real `file-locksmith` executable against fixture processes.
+//! End-to-end tests of the real `FileLocksmithRSCLI` executable against fixture processes.
 
 mod common;
 
@@ -12,7 +12,7 @@ use common::*;
 fn cli() -> &'static PathBuf {
     static CLI: OnceLock<PathBuf> = OnceLock::new();
     CLI.get_or_init(|| {
-        let exe = PathBuf::from(FIXTURE).with_file_name("file-locksmith.exe");
+        let exe = PathBuf::from(FIXTURE).with_file_name("FileLocksmithRSCLI.exe");
         if !exe.exists() {
             let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
             let status = Command::new(cargo).args(["build", "-p", "locksmith-cli"]).status().expect("cargo build");
@@ -34,7 +34,7 @@ fn text(o: &Output) -> String {
 fn no_arguments_prints_usage_and_exits_one() {
     let o = run(&[]);
     assert_eq!(o.status.code(), Some(1));
-    assert!(text(&o).starts_with("Usage: file-locksmith.exe [options] <path1> [path2] ...\r\n"));
+    assert!(text(&o).starts_with("Usage: FileLocksmithRSCLI.exe [options] <path1> [path2] ...\r\n"));
 }
 
 #[test]

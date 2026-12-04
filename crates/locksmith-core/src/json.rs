@@ -61,11 +61,11 @@ mod tests {
 
     #[test]
     fn matches_reference_capture() {
-        // Captured from the installed PowerToys 0.102 FileLocksmithCLI.exe.
-        let p = ProcessResult::new("powershell.exe", 27476, "Mew", vec![r"I:\Project\rustlang\_ref\lockme.txt".into()]);
+        // Output format captured from the installed PowerToys 0.102 FileLocksmithCLI.exe (values anonymized).
+        let p = ProcessResult::new("powershell.exe", 27476, "alice", vec![r"D:\data\lockme.txt".into()]);
         assert_eq!(
             processes_to_json(&[p]),
-            r#"{"processes":[{"pid":27476,"name":"powershell.exe","user":"Mew","files":["I:\\Project\\rustlang\\_ref\\lockme.txt"]}]}"#
+            r#"{"processes":[{"pid":27476,"name":"powershell.exe","user":"alice","files":["D:\\data\\lockme.txt"]}]}"#
         );
     }
 

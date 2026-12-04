@@ -11,7 +11,7 @@ fx = subprocess.Popen([str(root / "target" / "release" / "locksmith-fixture.exe"
 fx.stdout.readline()
 log = pathlib.Path(os.environ["LOCALAPPDATA"]) / "FileLocksmithRS" / "Logs" / "ui.log"
 before = log.read_text() if log.exists() else ""
-subprocess.run(["taskkill", "/IM", "file-locksmith-ui.exe", "/F"], capture_output=True)
+subprocess.run(["taskkill", "/IM", "FileLocksmithRS.exe", "/F"], capture_output=True)
 args = [sys.executable, str(root / "tests" / "visual" / "explorer_invoke.py"), str(f)] + (["--classic"] if "--classic" in sys.argv else [])
 r = subprocess.run(args, capture_output=True, text=True)
 print(r.stdout.strip(), r.stderr[-300:])
@@ -20,8 +20,8 @@ after = log.read_text() if log.exists() else ""
 new = after[len(before):]
 print("ui.log new lines:", new.strip() or "(none)")
 out = root / "target" / "vis" / ("from-explorer-classic.png" if "--classic" in sys.argv else "from-explorer.png")
-c = subprocess.run([sys.executable, str(root / "tests" / "visual" / "capture.py"), "file-locksmith-ui.exe", str(out), "--wait", "10"], capture_output=True, text=True)
+c = subprocess.run([sys.executable, str(root / "tests" / "visual" / "capture.py"), "FileLocksmithRS.exe", str(out), "--wait", "10"], capture_output=True, text=True)
 print(c.stdout.strip())
-subprocess.run(["taskkill", "/IM", "file-locksmith-ui.exe", "/F"], capture_output=True)
+subprocess.run(["taskkill", "/IM", "FileLocksmithRS.exe", "/F"], capture_output=True)
 fx.stdin.close()
 subprocess.run(["taskkill", "/IM", "explorer.exe", "/FI", "WINDOWTITLE eq locked-file*"], capture_output=True)

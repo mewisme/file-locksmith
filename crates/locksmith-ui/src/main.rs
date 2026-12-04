@@ -1,4 +1,4 @@
-//! `file-locksmith-ui`: the File Locksmith window.
+//! `FileLocksmithRS`: the File Locksmith window.
 #![windows_subsystem = "windows"]
 
 mod app;

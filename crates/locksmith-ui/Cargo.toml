@@ -1,13 +1,18 @@
 [package]
 name = "locksmith-ui"
-description = "File Locksmith RS graphical interface (WinUI 3 through windows-reactor)"
+description = "FileLocksmithRS graphical interface (WinUI 3 through windows-reactor)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "file-locksmith-ui"
+name = "FileLocksmithRS"
 path = "src/main.rs"
 
 [dependencies]

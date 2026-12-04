@@ -1,13 +1,18 @@
 [package]
 name = "locksmith-setup"
-description = "Per-user installer / uninstaller for File Locksmith RS"
+description = "Per-user installer / uninstaller for FileLocksmithRS"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "file-locksmith-setup"
+name = "FileLocksmithRSSetup"
 path = "src/main.rs"
 
 [dependencies]

@@ -4,13 +4,13 @@ use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use locksmith_shell::{CLSID_CLASSIC, settings};
+use filelocksmithrs_shell::{CLSID_CLASSIC, settings};
 
 use crate::{cert, package, reg};
 
-pub const PRODUCT: &str = "File Locksmith RS";
+pub const PRODUCT: &str = "FileLocksmithRS";
 const FILES: &[&str] =
-    &["file-locksmith.exe", "file-locksmith-ui.exe", "locksmith_shell.dll", "file-locksmith-setup.exe"];
+    &["FileLocksmithRSCLI.exe", "FileLocksmithRS.exe", "filelocksmithrs_shell.dll", "FileLocksmithRSSetup.exe"];
 const OPTIONAL_FILES: &[&str] = &["LICENSE", "NOTICE.md", "sparse.msix", "signing.cer"];
 
 #[derive(Debug)]
@@ -58,6 +58,8 @@ pub struct InstallOptions {
     pub source: Option<PathBuf>,
     pub add_to_path: bool,
     pub modern_menu: bool,
+    /// Registration only, on behalf of the Inno Setup installer: it owns the files, the Uninstall entry and PATH.
+    pub managed: bool,
     pub registry: Registry,
 }
 
@@ -147,7 +149,7 @@ fn clsid_key(reg: &Registry) -> String {
 fn register_classic(reg: &Registry, dll: &Path) -> Result<(), Error> {
     let clsid = guid_string(&CLSID_CLASSIC);
     let key = clsid_key(reg);
-    reg::set_string(&key, "", "File Locksmith RS Shell Extension").map_err(io("registry"))?;
+    reg::set_string(&key, "", "FileLocksmithRS Shell Extension").map_err(io("registry"))?;
     let inproc = format!(r"{key}\InprocServer32");
     reg::set_string(&inproc, "", &dll.to_string_lossy()).map_err(io("registry"))?;
     reg::set_string(&inproc, "ThreadingModel", "Apartment").map_err(io("registry"))?;
@@ -231,7 +233,7 @@ pub fn install(opts: &InstallOptions, say: &dyn Fn(&str)) -> Result<(), Error> {
     }
     say(&format!("Installed files to {}", target.display()));
 
-    register_classic(reg_, &target.join("locksmith_shell.dll"))?;
+    register_classic(reg_, &target.join("filelocksmithrs_shell.dll"))?;
     say("Registered the classic context menu (Windows 10 / \"Show more options\")");
 
     if reg::get_dword(&reg_.settings, "Enabled").is_none() {
@@ -251,26 +253,31 @@ pub fn install(opts: &InstallOptions, say: &dyn Fn(&str)) -> Result<(), Error> {
         }
         say(&format!("Windows 11 modern context menu: {modern}"));
 
-        let exe = target.join("file-locksmith-setup.exe");
-        let uninstall = |k: &str, v: &str| reg::set_string(&reg_.uninstall, k, v).map_err(io("registry"));
-        uninstall("DisplayName", PRODUCT)?;
-        uninstall("DisplayVersion", env!("CARGO_PKG_VERSION"))?;
-        uninstall("Publisher", "File Locksmith RS contributors")?;
-        uninstall("InstallLocation", &target.to_string_lossy())?;
-        uninstall("DisplayIcon", &target.join("file-locksmith-ui.exe").to_string_lossy())?;
-        uninstall("UninstallString", &format!("\"{}\" uninstall", exe.display()))?;
-        uninstall("QuietUninstallString", &format!("\"{}\" uninstall --quiet", exe.display()))?;
-        reg::set_dword(&reg_.uninstall, "NoModify", 1).map_err(io("registry"))?;
-        reg::set_dword(&reg_.uninstall, "NoRepair", 1).map_err(io("registry"))?;
+        if opts.managed {
+            // The Inno Setup installer owns the Uninstall entry and PATH; remember where we are for `status`.
+            reg::set_string(&reg_.settings, "InstallLocation", &target.to_string_lossy()).map_err(io("registry"))?;
+        } else {
+            let exe = target.join("FileLocksmithRSSetup.exe");
+            let uninstall = |k: &str, v: &str| reg::set_string(&reg_.uninstall, k, v).map_err(io("registry"));
+            uninstall("DisplayName", PRODUCT)?;
+            uninstall("DisplayVersion", env!("CARGO_PKG_VERSION"))?;
+            uninstall("Publisher", "mewisme")?;
+            uninstall("InstallLocation", &target.to_string_lossy())?;
+            uninstall("DisplayIcon", &target.join("FileLocksmithRS.exe").to_string_lossy())?;
+            uninstall("UninstallString", &format!("\"{}\" uninstall", exe.display()))?;
+            uninstall("QuietUninstallString", &format!("\"{}\" uninstall --quiet", exe.display()))?;
+            reg::set_dword(&reg_.uninstall, "NoModify", 1).map_err(io("registry"))?;
+            reg::set_dword(&reg_.uninstall, "NoRepair", 1).map_err(io("registry"))?;
 
-        if opts.add_to_path {
-            let mut entries = path_entries();
-            let t = target.to_string_lossy().to_string();
-            if !entries.iter().any(|e| e.eq_ignore_ascii_case(&t)) {
-                entries.push(t);
-                set_path_entries(&entries)?;
-                reg::set_dword(&reg_.settings, "AddedToPath", 1).map_err(io("registry"))?;
-                say("Added the install directory to your PATH");
+            if opts.add_to_path {
+                let mut entries = path_entries();
+                let t = target.to_string_lossy().to_string();
+                if !entries.iter().any(|e| e.eq_ignore_ascii_case(&t)) {
+                    entries.push(t);
+                    set_path_entries(&entries)?;
+                    reg::set_dword(&reg_.settings, "AddedToPath", 1).map_err(io("registry"))?;
+                    say("Added the install directory to your PATH");
+                }
             }
         }
         notify_shell();
@@ -283,7 +290,7 @@ fn register_modern(target: &Path) -> String {
     let cer = target.join("signing.cer");
     if !cert::is_machine_trusted(&cer) {
         // Windows only deploys packages signed by a certificate trusted machine-wide.
-        let exe = target.join("file-locksmith-setup.exe");
+        let exe = target.join("FileLocksmithRSSetup.exe");
         let params = format!("__machine-cert add \"{}\"", cer.display());
         match locksmith_windows::elevation::run_elevated_and_wait(exe.as_os_str(), OsString::from(params).as_os_str()) {
             Ok(0) => {}
@@ -332,15 +339,17 @@ pub fn status(reg_: &Registry, say: &dyn Fn(&str)) -> Result<(), Error> {
     say(&format!("extended only: {}", reg::get_dword(&reg_.settings, "ShowInExtendedContextMenu").unwrap_or(0) != 0));
     say(&format!(
         "install dir  : {}",
-        reg::get_string(&reg_.uninstall, "InstallLocation").unwrap_or_else(|| "-".into())
+        reg::get_string(&reg_.uninstall, "InstallLocation")
+            .or_else(|| reg::get_string(&reg_.settings, "InstallLocation"))
+            .unwrap_or_else(|| "-".into())
     ));
     let _ = settings::KEY;
     Ok(())
 }
 
-pub fn uninstall(reg_: &Registry, say: &dyn Fn(&str)) -> Result<(), Error> {
-    let install_dir = reg::get_string(&reg_.uninstall, "InstallLocation").map(PathBuf::from);
-
+/// Removes the package, both menu registrations, the certificate trust and the settings key.
+/// Does not touch the files or PATH.
+fn unregister_all(reg_: &Registry, dir: Option<&Path>, say: &dyn Fn(&str)) {
     if reg_.real
         && let Some(full) = package::registered()
     {
@@ -353,33 +362,60 @@ pub fn uninstall(reg_: &Registry, say: &dyn Fn(&str)) -> Result<(), Error> {
     say("Removed the classic context menu registration");
 
     if reg_.real
-        && let Some(dir) = &install_dir
+        && let Some(dir) = dir
     {
-        {
-            let cer = dir.join("signing.cer");
-            if cer.exists() && cert::is_machine_trusted(&cer) {
-                let exe = dir.join("file-locksmith-setup.exe");
-                let params = format!("__machine-cert remove \"{}\"", cer.display());
-                match locksmith_windows::elevation::run_elevated_and_wait(
-                    exe.as_os_str(),
-                    OsString::from(params).as_os_str(),
-                ) {
-                    Ok(0) => say("Removed the signing certificate trust"),
-                    _ => say("Left the signing certificate trusted (administrator approval needed to remove it)"),
-                }
-            }
-            if reg::get_dword(&reg_.settings, "AddedToPath") == Some(1) {
-                let t = dir.to_string_lossy().to_string();
-                let entries: Vec<String> = path_entries().into_iter().filter(|e| !e.eq_ignore_ascii_case(&t)).collect();
-                let _ = set_path_entries(&entries);
+        let cer = dir.join("signing.cer");
+        if cer.exists() && cert::is_machine_trusted(&cer) {
+            let exe = dir.join("FileLocksmithRSSetup.exe");
+            let params = format!("__machine-cert remove \"{}\"", cer.display());
+            match locksmith_windows::elevation::run_elevated_and_wait(
+                exe.as_os_str(),
+                OsString::from(params).as_os_str(),
+            ) {
+                Ok(0) => say("Removed the signing certificate trust"),
+                _ => say("Left the signing certificate trusted (administrator approval needed to remove it)"),
             }
         }
     }
     reg::delete_tree(&reg_.settings);
-    reg::delete_tree(&reg_.uninstall);
     if reg_.real {
         notify_shell();
     }
+}
+
+/// Unregistration for the Inno Setup uninstaller (`unregister --dir <app>`): it deletes the files afterwards, so a
+/// shell DLL that Explorer still has loaded is moved out of the way first.
+pub fn unregister_managed(reg_: &Registry, dir: &Path, say: &dyn Fn(&str)) -> Result<(), Error> {
+    unregister_all(reg_, Some(dir), say);
+    let dll = dir.join("filelocksmithrs_shell.dll");
+    if dll.exists() && std::fs::remove_file(&dll).is_err() {
+        let stamp =
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        let parked = std::env::temp_dir().join(format!("FileLocksmithRS-shell-{stamp}.dll"));
+        match std::fs::rename(&dll, &parked) {
+            Ok(()) => {
+                say("Moved the Explorer-loaded shell DLL to the temp folder (it is freed when Explorer unloads it)")
+            }
+            Err(e) => say(&format!("The shell DLL is still loaded by Explorer and could not be moved: {e}")),
+        }
+    }
+    cleanup_old(dir);
+    Ok(())
+}
+
+pub fn uninstall(reg_: &Registry, say: &dyn Fn(&str)) -> Result<(), Error> {
+    let install_dir = reg::get_string(&reg_.uninstall, "InstallLocation").map(PathBuf::from);
+
+    if reg_.real
+        && let Some(dir) = &install_dir
+        && reg::get_dword(&reg_.settings, "AddedToPath") == Some(1)
+    {
+        let t = dir.to_string_lossy().to_string();
+        let entries: Vec<String> = path_entries().into_iter().filter(|e| !e.eq_ignore_ascii_case(&t)).collect();
+        let _ = set_path_entries(&entries);
+    }
+    unregister_all(reg_, install_dir.as_deref(), say);
+    reg::delete_tree(&reg_.uninstall);
 
     if let Some(dir) = install_dir.clone().filter(|_| !reg_.real) {
         let _ = std::fs::remove_dir_all(dir);
@@ -387,7 +423,7 @@ pub fn uninstall(reg_: &Registry, say: &dyn Fn(&str)) -> Result<(), Error> {
     } else if let Some(dir) = install_dir {
         // The running exe lives in the directory being removed: hand over to a copy in %TEMP%.
         let me = std::env::current_exe().map_err(io("locate installer"))?;
-        let tmp = std::env::temp_dir().join(format!("file-locksmith-uninstall-{}.exe", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("FileLocksmithRS-uninstall-{}.exe", std::process::id()));
         std::fs::copy(&me, &tmp).map_err(io("stage uninstaller"))?;
         std::process::Command::new(&tmp)
             .arg("uninstall-from-temp")
@@ -466,6 +502,7 @@ mod tests {
             source: Some(src),
             add_to_path: false,
             modern_menu: false,
+            managed: false,
             registry: test_registry("a"),
         };
         install(&opts, &|_| {}).unwrap();
@@ -475,7 +512,7 @@ mod tests {
         }
         let clsid = guid_string(&CLSID_CLASSIC);
         let dll = reg::get_string(&format!(r"{}\CLSID\{clsid}\InprocServer32", reg_.classes), "").unwrap();
-        assert!(dll.ends_with("locksmith_shell.dll") && !dll.starts_with(r"\\?\"), "{dll}");
+        assert!(dll.ends_with("filelocksmithrs_shell.dll") && !dll.starts_with(r"\\?\"), "{dll}");
         assert_eq!(
             reg::get_string(
                 &format!(r"{}\AllFileSystemObjects\ShellEx\ContextMenuHandlers\FileLocksmithRS", reg_.classes),
@@ -488,7 +525,8 @@ mod tests {
 
         // Re-install over a locked/in-use DLL is possible: simulate by holding it open exclusively.
         use std::os::windows::fs::OpenOptionsExt;
-        let held = std::fs::OpenOptions::new().read(true).share_mode(5).open(dst.join("locksmith_shell.dll")).unwrap();
+        let held =
+            std::fs::OpenOptions::new().read(true).share_mode(5).open(dst.join("filelocksmithrs_shell.dll")).unwrap();
         install(&opts, &|_| {}).unwrap();
         drop(held);
         assert!(
@@ -509,14 +547,40 @@ mod tests {
     #[test]
     fn install_refuses_incomplete_bundle() {
         let src = fake_source("setup-incomplete");
-        std::fs::remove_file(src.join("file-locksmith-ui.exe")).unwrap();
+        std::fs::remove_file(src.join("FileLocksmithRS.exe")).unwrap();
         let opts = InstallOptions {
             dir: Some(src.join("out")),
             source: Some(src),
             add_to_path: false,
             modern_menu: false,
+            managed: false,
             registry: test_registry("b"),
         };
         assert!(matches!(install(&opts, &|_| {}), Err(Error::Missing(_))));
+    }
+
+    #[test]
+    fn managed_register_leaves_files_and_uninstall_entry_to_the_installer() {
+        let reg_ = test_registry("c");
+        let dir = fake_source("setup-managed");
+        let opts = InstallOptions {
+            dir: Some(dir.clone()),
+            source: Some(dir.clone()),
+            add_to_path: false,
+            modern_menu: false,
+            managed: true,
+            registry: test_registry("c"),
+        };
+        install(&opts, &|_| {}).unwrap();
+        let clsid = guid_string(&CLSID_CLASSIC);
+        assert!(reg::exists_for_tests(&clsid_key(&reg_)));
+        assert!(reg::get_string(&reg_.uninstall, "DisplayName").is_none(), "Inno owns the Uninstall entry");
+
+        unregister_managed(&reg_, &dir, &|_| {}).unwrap();
+        assert!(!reg::exists_for_tests(&clsid_key(&reg_)));
+        assert!(dir.join("FileLocksmithRS.exe").exists(), "files belong to the installer");
+        let _ = clsid;
+        let _ = std::fs::remove_dir_all(&dir);
+        reg::delete_tree(reg_.classes.rsplit_once('\\').unwrap().0);
     }
 }

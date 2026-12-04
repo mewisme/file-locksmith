@@ -1,13 +1,18 @@
 [package]
 name = "locksmith-cli"
-description = "file-locksmith command line (parity with PowerToys FileLocksmithCLI)"
+description = "FileLocksmithRS command line (parity with PowerToys FileLocksmithCLI)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "file-locksmith"
+name = "FileLocksmithRSCLI"
 path = "src/main.rs"
 
 [dependencies]

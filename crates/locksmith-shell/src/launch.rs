@@ -22,7 +22,7 @@ fn install_dir() -> Option<PathBuf> {
 }
 
 pub fn ui_exe() -> Option<PathBuf> {
-    install_dir().map(|d| d.join("file-locksmith-ui.exe"))
+    install_dir().map(|d| d.join("FileLocksmithRS.exe"))
 }
 
 /// File system paths of the selection; items without a file system path are skipped, as in

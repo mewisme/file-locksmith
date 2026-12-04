@@ -1,7 +1,7 @@
 fn main() {
     locksmith_build::embed(&locksmith_build::Resource {
-        description: "File Locksmith RS installer",
-        file_name: "file-locksmith-setup.exe",
+        description: "FileLocksmithRS installer",
+        file_name: "FileLocksmithRSSetup.exe",
         icon: true,
         manifest: Some("app.manifest"),
         all_targets: false,

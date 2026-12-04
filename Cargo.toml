@@ -6,6 +6,11 @@ members = ["crates/*"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+authors = ["Nguyễn Mậu Minh (mewisme)"]
+repository = "https://github.com/mewisme/file-locksmith"
+homepage = "https://github.com/mewisme/file-locksmith"
+keywords = ["windows", "file-locksmith", "explorer", "handles", "processes"]
+categories = ["os::windows-apis", "command-line-utilities"]
 publish = false
 
 [workspace.dependencies]

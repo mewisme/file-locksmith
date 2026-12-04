@@ -32,7 +32,7 @@ if mode == "ref":
     exe = pathlib.Path(os.environ["LOCALAPPDATA"]) / "PowerToys" / "WinUI3Apps" / "PowerToys.FileLocksmithUI.exe"
     app = subprocess.Popen([str(exe)])
 else:
-    exe = root / "target" / profile / "file-locksmith-ui.exe"
+    exe = root / "target" / profile / "FileLocksmithRS.exe"
     app = subprocess.Popen([str(exe), str(c)] if empty else [str(exe), str(a), str(b)])
 
 time.sleep(wait)

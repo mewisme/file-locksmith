@@ -1,7 +1,7 @@
 fn main() {
     locksmith_build::embed(&locksmith_build::Resource {
-        description: "File Locksmith RS Explorer integration",
-        file_name: "locksmith_shell.dll",
+        description: "FileLocksmithRS Explorer integration",
+        file_name: "filelocksmithrs_shell.dll",
         icon: true,
         manifest: None,
         all_targets: true,

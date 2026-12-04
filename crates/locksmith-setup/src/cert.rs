@@ -63,12 +63,40 @@ fn find(store: *mut core::ffi::c_void, der: &[u8]) -> bool {
     found
 }
 
+/// Every release is signed with a fresh certificate named `CN=FileLocksmithRS`; trust given to an earlier
+/// one must not outlive an upgrade.
+fn remove_stale_same_subject(store: *mut core::ffi::c_void) {
+    use windows_sys::Win32::Security::Cryptography::CERT_FIND_SUBJECT_STR_W;
+    let subject = wide("CN=FileLocksmithRS");
+    loop {
+        // SAFETY: valid store; the subject string is NUL-terminated and outlives the call.
+        let hit = unsafe {
+            CertFindCertificateInStore(
+                store,
+                ENCODING,
+                0,
+                CERT_FIND_SUBJECT_STR_W,
+                subject.as_ptr().cast(),
+                std::ptr::null(),
+            )
+        };
+        if hit.is_null() {
+            return;
+        }
+        // SAFETY: deletes and frees the context returned above; stop if deletion fails to avoid spinning.
+        if unsafe { CertDeleteCertificateFromStore(hit) } == 0 {
+            return;
+        }
+    }
+}
+
 /// Runs elevated (`__machine-cert add|remove <file>`).
 pub fn machine_trust(action: &str, file: &Path) -> std::io::Result<()> {
     let der = read_cer(file)?;
     let store = open_store(true, false)?;
     let result = match action {
         "add" => {
+            remove_stale_same_subject(store);
             // SAFETY: valid store and DER bytes.
             let ok = unsafe {
                 CertAddEncodedCertificateToStore(

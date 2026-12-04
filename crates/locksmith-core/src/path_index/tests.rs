@@ -47,8 +47,8 @@ fn directory_matches_descendants_only_at_boundaries() {
 
 #[test]
 fn comparison_is_case_insensitive_and_keeps_candidate_case_in_tail() {
-    let i = idx(&[(&p(r"\Users\Mew"), r"C:\Users\Mew", PathKind::Directory)]);
-    assert_eq!(i.resolve(&w(&p(r"\USERS\mew\Docs\ReadMe.TXT"))).as_deref(), Some(r"C:\Users\Mew\Docs\ReadMe.TXT"));
+    let i = idx(&[(&p(r"\Users\Alice"), r"C:\Users\Alice", PathKind::Directory)]);
+    assert_eq!(i.resolve(&w(&p(r"\USERS\alice\Docs\ReadMe.TXT"))).as_deref(), Some(r"C:\Users\Alice\Docs\ReadMe.TXT"));
 }
 
 #[test]
