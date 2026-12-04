@@ -10,6 +10,9 @@
 ## Two "Unlock with ..." entries
 PowerToys File Locksmith has its own entry ("Unlock with File Locksmith"). Both products can be installed; turn one off in PowerToys Settings or with `FileLocksmithRSSetup disable`.
 
+## The taskbar or desktop went black
+Ending the Explorer process that runs the desktop removes the taskbar and icons, and Windows stops restarting it after repeated kills. FileLocksmithRS never ends that process (the button is disabled), but other tools can. To get it back: press `Ctrl+Shift+Esc`, choose *Run new task*, and start `explorer.exe`.
+
 ## The window does not open
 * The window is a WinUI 3 app and needs the Windows App Runtime 2.x.
 * A short diagnostic log is written to `%LOCALAPPDATA%\FileLocksmithRS\Logs\ui.log` (size capped). It also records incomplete scans.

@@ -390,7 +390,7 @@ mod stall {
 
 mod terminate {
     use super::*;
-    use locksmith_windows::process::{TerminateError, terminate};
+    use locksmith_windows::process::{TerminateError, shell_process_id, terminate};
 
     #[test]
     fn terminates_exactly_the_identified_instance() {
@@ -408,5 +408,13 @@ mod terminate {
         assert_eq!(terminate(p.pid, p.start_time, 0), Ok(()));
         fx.kill_and_wait(); // reap
         assert_eq!(terminate(p.pid, p.start_time, 0), Err(TerminateError::Gone), "already exited");
+    }
+
+    #[test]
+    fn never_terminates_the_desktop_shell() {
+        // Killing the shell Explorer more than once in a short time leaves a black desktop.
+        let Some(shell) = shell_process_id() else { return };
+        assert_eq!(terminate(shell, 0, 0), Err(TerminateError::Shell));
+        assert!(locksmith_windows::process::creation_time(shell).is_some(), "the shell is still running");
     }
 }

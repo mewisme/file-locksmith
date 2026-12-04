@@ -9,7 +9,7 @@ use locksmith_core::strings::ui as s;
 use locksmith_core::{ProcessResult, ScanReport};
 use locksmith_ipc::RelaunchOutcome;
 use locksmith_windows::Scanner;
-use locksmith_windows::process::{TerminateError, image_path, terminate, wait_any_exit};
+use locksmith_windows::process::{TerminateError, image_path, shell_process_id, terminate, wait_any_exit};
 use windows_reactor::*;
 
 use crate::icons::IconCache;
@@ -212,19 +212,20 @@ fn process_card(row: &Row, p: Palette, ctx: &ViewContext<Locksmith>) -> View {
                 .tooltip(s::SYSTEM_USER_WARNING),
         );
     }
-    right.push(
-        Button::new()
-            .min_width(128.0)
-            .automation_name(s::END_TASK)
-            .on_click(ctx.message(Msg::EndTask(key)))
-            .content(
-                StackPanel::new()
-                    .orientation(Orientation::Horizontal)
-                    .spacing(8.0)
-                    .children((glyph("\u{F140}", 16.0), s::END_TASK)),
-            )
-            .into(),
-    );
+    let is_shell = shell_process_id() == Some(r.pid);
+    let end_task: View = Button::new()
+        .min_width(128.0)
+        .automation_name(s::END_TASK)
+        .is_enabled(!is_shell)
+        .on_click(ctx.message(Msg::EndTask(key)))
+        .content(
+            StackPanel::new()
+                .orientation(Orientation::Horizontal)
+                .spacing(8.0)
+                .children((glyph("\u{F140}", 16.0), s::END_TASK)),
+        )
+        .into();
+    right.push(if is_shell { end_task.tooltip(s::SHELL_PROCESS_WARNING) } else { end_task });
 
     let header = Grid::new()
         .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])

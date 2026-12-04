@@ -33,6 +33,8 @@ pub mod ui {
     pub const PATHS_TOOLTIP: &str = "Click to see the entire list of paths.";
     pub const SYSTEM_USER_WARNING: &str =
         "The process belongs to a system user. Closing it may cause the system to malfunction.";
+    pub const SHELL_PROCESS_WARNING: &str =
+        "This Explorer process runs your desktop and taskbar, so FileLocksmithRS will not end it.";
     pub const SELECTED_FILES_DIALOG_TITLE: &str = "Selected file paths";
     pub const NO_FILES_SELECTED: &str = "No files selected";
     pub const PROCESS_ID: &str = "Process ID";

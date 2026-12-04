@@ -8,6 +8,10 @@ project uses [Semantic Versioning](https://semver.org/). The section of a releas
 
 ### Changed
 - The PowerShell one-liner now opens the interactive setup wizard instead of installing silently. `FILELOCKSMITHRS_SILENT=1` restores the unattended install.
+- **End task is refused for the Explorer process that runs the desktop and taskbar** (the owner of the shell window). A folder open in Explorer lists `explorer.exe` as a locker, and ending it killed the shell; Windows stops restarting a shell that is killed repeatedly, which leaves a black desktop and no taskbar. The button is disabled with a tooltip, and `--kill` reports it as not terminated. Other `explorer.exe` processes (folder windows) can still be ended. This deviates from PowerToys, which ends any process.
+
+### Fixed
+- The interactive installer failed at "Saving uninstall information" with `Cannot call "UninstallSilent" function during Setup`.
 
 ## [0.1.2]
 

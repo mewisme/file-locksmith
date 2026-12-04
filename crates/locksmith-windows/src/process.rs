@@ -7,6 +7,7 @@ use windows_sys::Win32::System::Threading::{
     GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
     QueryFullProcessImageNameW, TerminateProcess,
 };
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId};
 
 /// `STILL_ACTIVE` exit code of a running process.
 const STILL_ACTIVE: u32 = 259;
@@ -16,7 +17,24 @@ pub enum TerminateError {
     /// The process no longer exists, or the pid now belongs to a different process instance.
     Gone,
     AccessDenied,
+    /// The process is the one running the user's desktop (taskbar, desktop icons). Windows gives up
+    /// restarting a shell that was killed more than once in a short time, which leaves a black screen.
+    Shell,
     Other(u32),
+}
+
+/// Id of the Explorer process that runs the desktop and taskbar (the owner of the shell window).
+/// Other `explorer.exe` processes, which only host folder windows, are not the shell.
+pub fn shell_process_id() -> Option<u32> {
+    // SAFETY: both calls only read window state; a null shell window is handled below.
+    let hwnd = unsafe { GetShellWindow() };
+    if hwnd.is_null() {
+        return None;
+    }
+    let mut pid = 0u32;
+    // SAFETY: valid window handle and out pointer.
+    unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    (pid != 0).then_some(pid)
 }
 
 fn open(access: u32, pid: u32) -> Result<OwnedHandle, u32> {
@@ -52,6 +70,9 @@ pub fn creation_time(pid: u32) -> Option<u64> {
 /// compared on that very handle, and only then is `TerminateProcess` called on it, so a reused
 /// PID can never be hit.
 pub fn terminate(pid: u32, start_time: u64, exit_code: u32) -> Result<(), TerminateError> {
+    if shell_process_id() == Some(pid) {
+        return Err(TerminateError::Shell);
+    }
     let h = open(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, pid).or_else(|e| {
         if e == ERROR_ACCESS_DENIED {
             Err(e)
