@@ -54,8 +54,9 @@ The installer is per user (no administrator needed), adds the Start menu entry, 
 Explorer menu. Registering the **Windows 11** menu needs **one UAC prompt** in the interactive installer: Windows only loads a sparse package whose signing certificate is trusted
 machine-wide. Declining keeps the classic menu (*Show more options*) fully working.
 
-**Silent installs (`/VERYSILENT`, and the PowerShell one-liner) never show a UAC prompt.** The Windows 11 menu is then registered only when the installer is already elevated
-(for example `FILELOCKSMITHRS_ALL_USERS=1` from an elevated shell); otherwise the classic menu is registered and you can enable the modern entry later with
+**A silent installer (`/VERYSILENT`) never shows a UAC prompt**, so on its own it registers only the classic menu (*Show more options*) unless it is already elevated.
+The PowerShell one-liner therefore runs `FileLocksmithRSSetup register` right after the silent install: expect **one UAC prompt** (none from an elevated shell) that enables the Windows 11 menu entry;
+set `FILELOCKSMITHRS_NO_PROMPT=1` to skip it. To enable the modern entry later:
 `& "$env:LOCALAPPDATA\Programs\FileLocksmithRS\FileLocksmithRSSetup.exe" register --dir "$env:LOCALAPPDATA\Programs\FileLocksmithRS"` (one prompt).
 A silent uninstall likewise leaves the (public) package certificate trusted unless it runs elevated.
 
@@ -64,6 +65,7 @@ A silent uninstall likewise leaves the (public) package certificate trusted unle
 | `FILELOCKSMITHRS_VERSION` | release tag to install (default: latest) |
 | `FILELOCKSMITHRS_INSTALL_DIR` | install location (default `%LOCALAPPDATA%\Programs\FileLocksmithRS`) |
 | `FILELOCKSMITHRS_ALL_USERS` | `1` for a machine-wide install (elevated shell) |
+| `FILELOCKSMITHRS_NO_PROMPT` | `1` to never show a UAC prompt (classic context menu only) |
 
 Silent install of a downloaded installer: `FileLocksmithRS_<version>_windows_amd64_setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`
 

@@ -6,6 +6,9 @@ project uses [Semantic Versioning](https://semver.org/). The section of a releas
 
 ## [Unreleased]
 
+### Fixed
+- The PowerShell one-liner now enables the Windows 11 context menu entry: after the silent install it runs `FileLocksmithRSSetup register` (one UAC prompt; `FILELOCKSMITHRS_NO_PROMPT=1` skips it). Previously the silent installer registered only the classic menu, so the entry was only under *Show more options*.
+
 ## [0.1.0]
 
 First release. Behavior reference: PowerToys File Locksmith at commit `ae2e7807a316c0b6227799013ff5d874e280431b`.
