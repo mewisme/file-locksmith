@@ -58,6 +58,8 @@ pub struct InstallOptions {
     pub source: Option<PathBuf>,
     pub add_to_path: bool,
     pub modern_menu: bool,
+    /// Whether a UAC prompt may be shown (to trust the package certificate). Silent installs set this to false.
+    pub prompt: bool,
     /// Registration only, on behalf of the Inno Setup installer: it owns the files, the Uninstall entry and PATH.
     pub managed: bool,
     pub registry: Registry,
@@ -247,7 +249,7 @@ pub fn install(opts: &InstallOptions, say: &dyn Fn(&str)) -> Result<(), Error> {
             && target.join("sparse.msix").exists()
             && target.join("signing.cer").exists()
         {
-            modern = register_modern(&target);
+            modern = register_modern(&target, opts.prompt);
         } else if windows_build() < 22000 {
             modern = "not applicable (Windows 10)".into();
         }
@@ -286,9 +288,13 @@ pub fn install(opts: &InstallOptions, say: &dyn Fn(&str)) -> Result<(), Error> {
     Ok(())
 }
 
-fn register_modern(target: &Path) -> String {
+fn register_modern(target: &Path, prompt: bool) -> String {
     let cer = target.join("signing.cer");
     if !cert::is_machine_trusted(&cer) {
+        if !prompt && !locksmith_windows::elevation::is_elevated() {
+            return "skipped (silent mode never asks for administrator approval; run `FileLocksmithRSSetup register --dir <install dir>` \
+once, or install from an elevated shell; the classic menu works)".into();
+        }
         // Windows only deploys packages signed by a certificate trusted machine-wide.
         let exe = target.join("FileLocksmithRSSetup.exe");
         let params = format!("__machine-cert add \"{}\"", cer.display());
@@ -349,7 +355,7 @@ pub fn status(reg_: &Registry, say: &dyn Fn(&str)) -> Result<(), Error> {
 
 /// Removes the package, both menu registrations, the certificate trust and the settings key.
 /// Does not touch the files or PATH.
-fn unregister_all(reg_: &Registry, dir: Option<&Path>, say: &dyn Fn(&str)) {
+fn unregister_all(reg_: &Registry, dir: Option<&Path>, prompt: bool, say: &dyn Fn(&str)) {
     if reg_.real
         && let Some(full) = package::registered()
     {
@@ -365,7 +371,9 @@ fn unregister_all(reg_: &Registry, dir: Option<&Path>, say: &dyn Fn(&str)) {
         && let Some(dir) = dir
     {
         let cer = dir.join("signing.cer");
-        if cer.exists() && cert::is_machine_trusted(&cer) {
+        if cer.exists() && cert::is_machine_trusted(&cer) && !prompt && !locksmith_windows::elevation::is_elevated() {
+            say("Left the signing certificate trusted (a silent uninstall does not ask for administrator approval)");
+        } else if cer.exists() && cert::is_machine_trusted(&cer) {
             let exe = dir.join("FileLocksmithRSSetup.exe");
             let params = format!("__machine-cert remove \"{}\"", cer.display());
             match locksmith_windows::elevation::run_elevated_and_wait(
@@ -385,8 +393,8 @@ fn unregister_all(reg_: &Registry, dir: Option<&Path>, say: &dyn Fn(&str)) {
 
 /// Unregistration for the Inno Setup uninstaller (`unregister --dir <app>`): it deletes the files afterwards, so a
 /// shell DLL that Explorer still has loaded is moved out of the way first.
-pub fn unregister_managed(reg_: &Registry, dir: &Path, say: &dyn Fn(&str)) -> Result<(), Error> {
-    unregister_all(reg_, Some(dir), say);
+pub fn unregister_managed(reg_: &Registry, dir: &Path, prompt: bool, say: &dyn Fn(&str)) -> Result<(), Error> {
+    unregister_all(reg_, Some(dir), prompt, say);
     let dll = dir.join("filelocksmithrs_shell.dll");
     if dll.exists() && std::fs::remove_file(&dll).is_err() {
         let stamp =
@@ -414,7 +422,7 @@ pub fn uninstall(reg_: &Registry, say: &dyn Fn(&str)) -> Result<(), Error> {
         let entries: Vec<String> = path_entries().into_iter().filter(|e| !e.eq_ignore_ascii_case(&t)).collect();
         let _ = set_path_entries(&entries);
     }
-    unregister_all(reg_, install_dir.as_deref(), say);
+    unregister_all(reg_, install_dir.as_deref(), true, say);
     reg::delete_tree(&reg_.uninstall);
 
     if let Some(dir) = install_dir.clone().filter(|_| !reg_.real) {
@@ -503,6 +511,7 @@ mod tests {
             add_to_path: false,
             modern_menu: false,
             managed: false,
+            prompt: true,
             registry: test_registry("a"),
         };
         install(&opts, &|_| {}).unwrap();
@@ -554,6 +563,7 @@ mod tests {
             add_to_path: false,
             modern_menu: false,
             managed: false,
+            prompt: true,
             registry: test_registry("b"),
         };
         assert!(matches!(install(&opts, &|_| {}), Err(Error::Missing(_))));
@@ -569,6 +579,7 @@ mod tests {
             add_to_path: false,
             modern_menu: false,
             managed: true,
+            prompt: true,
             registry: test_registry("c"),
         };
         install(&opts, &|_| {}).unwrap();
@@ -576,7 +587,7 @@ mod tests {
         assert!(reg::exists_for_tests(&clsid_key(&reg_)));
         assert!(reg::get_string(&reg_.uninstall, "DisplayName").is_none(), "Inno owns the Uninstall entry");
 
-        unregister_managed(&reg_, &dir, &|_| {}).unwrap();
+        unregister_managed(&reg_, &dir, true, &|_| {}).unwrap();
         assert!(!reg::exists_for_tests(&clsid_key(&reg_)));
         assert!(dir.join("FileLocksmithRS.exe").exists(), "files belong to the installer");
         let _ = clsid;

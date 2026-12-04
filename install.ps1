@@ -11,8 +11,10 @@
 #   FILELOCKSMITHRS_UNINSTALL    set to 1 to uninstall instead of install
 #
 # Only 64-bit Windows 10 (2004) / 11 on x64 is supported; that is the only platform the release ships.
-# Installing may show one UAC prompt: Windows requires the sparse package's signing certificate to be
-# trusted machine-wide before it enables the Windows 11 context menu entry. Declining keeps the classic menu.
+# This install is silent and never shows a UAC prompt. Windows requires the sparse package's signing certificate to be
+# trusted machine-wide before it enables the Windows 11 context menu entry, so that entry is only registered when this
+# shell is elevated (e.g. with FILELOCKSMITHRS_ALL_USERS=1); otherwise the classic menu is registered. Later, run once:
+#   FileLocksmithRSSetup.exe register --dir <install dir>
 
 $ErrorActionPreference = 'Stop'
 $repo = 'mewisme/file-locksmith'

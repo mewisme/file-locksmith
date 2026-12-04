@@ -93,12 +93,17 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-; One optional UAC prompt: the package certificate must be trusted machine-wide for the Windows 11 menu.
+; Interactive installs: one optional UAC prompt: the package certificate must be trusted machine-wide for the Windows 11 menu.
 ; Declining keeps the classic menu working (setup prints which of the two registered).
-Filename: "{app}\{#SetupExe}"; Parameters: "register --dir ""{app}"" --quiet"; StatusMsg: "Registering Explorer integration..."; Flags: runhidden waituntilterminated; Tasks: shellext
+Filename: "{app}\{#SetupExe}"; Parameters: "register --dir ""{app}"" --quiet"; StatusMsg: "Registering Explorer integration..."; Flags: runhidden waituntilterminated; Tasks: shellext; Check: not WizardSilent
+; Silent installs never show a UAC prompt: the Windows 11 menu is registered only if the installer is already elevated
+; (or the certificate is already trusted); otherwise only the classic menu is, and `register` can be run later.
+Filename: "{app}\{#SetupExe}"; Parameters: "register --dir ""{app}"" --quiet --no-prompt"; Flags: runhidden waituntilterminated; Tasks: shellext; Check: WizardSilent
 
 [UninstallRun]
-Filename: "{app}\{#SetupExe}"; Parameters: "unregister --dir ""{app}"" --quiet"; RunOnceId: "UnregisterExplorerIntegration"; Flags: runhidden waituntilterminated
+Filename: "{app}\{#SetupExe}"; Parameters: "unregister --dir ""{app}"" --quiet"; RunOnceId: "UnregisterExplorerIntegration"; Flags: runhidden waituntilterminated; Check: not UninstallSilent
+; A silent uninstall never shows a UAC prompt; the (public) package certificate stays trusted unless it runs elevated.
+Filename: "{app}\{#SetupExe}"; Parameters: "unregister --dir ""{app}"" --quiet --no-prompt"; RunOnceId: "UnregisterExplorerIntegrationSilent"; Flags: runhidden waituntilterminated; Check: UninstallSilent
 
 [UninstallDelete]
 ; Leftovers of shell DLLs that were locked during an upgrade, and the diagnostic log we created.

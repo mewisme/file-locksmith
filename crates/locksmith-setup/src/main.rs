@@ -3,8 +3,8 @@
 //! ```text
 //! FileLocksmithRSSetup install   [--dir <path>] [--add-to-path] [--no-modern-menu] [--quiet]
 //! FileLocksmithRSSetup uninstall [--quiet]
-//! FileLocksmithRSSetup register   --dir <path> [--no-modern-menu] [--quiet]
-//! FileLocksmithRSSetup unregister --dir <path> [--quiet]
+//! FileLocksmithRSSetup register   --dir <path> [--no-modern-menu] [--no-prompt] [--quiet]
+//! FileLocksmithRSSetup unregister --dir <path> [--no-prompt] [--quiet]
 //! FileLocksmithRSSetup status
 //! FileLocksmithRSSetup enable | disable
 //! FileLocksmithRSSetup extended-menu on|off
@@ -33,8 +33,8 @@ fn usage() -> &'static str {
      commands:\n\
      \x20 install [--dir <path>] [--add-to-path] [--no-modern-menu] [--quiet]\n\
      \x20 uninstall [--quiet]\n\
-     \x20 register --dir <path> [--no-modern-menu] [--quiet]   registration only (used by the Inno Setup installer)\n\
-     \x20 unregister --dir <path> [--quiet]                    undo `register` (used by the Inno Setup uninstaller)\n\
+     \x20 register --dir <path> [--no-modern-menu] [--no-prompt] [--quiet]   registration only (used by the Inno Setup installer)\n\
+     \x20 unregister --dir <path> [--no-prompt] [--quiet]                  undo `register` (used by the Inno Setup uninstaller)\n\
      \x20 status\n\
      \x20 enable | disable           show / hide the context menu entry\n\
      \x20 extended-menu on|off       only show the entry in the Shift (extended) menu\n"
@@ -62,6 +62,7 @@ fn main() -> ExitCode {
                 add_to_path: args.iter().any(|a| a == "--add-to-path"),
                 modern_menu: !args.iter().any(|a| a == "--no-modern-menu"),
                 managed: false,
+                prompt: true,
                 registry: install::Registry::real(),
             };
             install::install(&opts, &say)
@@ -75,6 +76,7 @@ fn main() -> ExitCode {
                     add_to_path: false,
                     modern_menu: !args.iter().any(|a| a == "--no-modern-menu"),
                     managed: true,
+                    prompt: !args.iter().any(|a| a == "--no-prompt"),
                     registry: install::Registry::real(),
                 },
                 &say,
@@ -82,7 +84,12 @@ fn main() -> ExitCode {
             None => Err(install::Error::Usage),
         },
         "unregister" => match flag_value("--dir") {
-            Some(dir) => install::unregister_managed(&install::Registry::real(), &PathBuf::from(dir), &say),
+            Some(dir) => install::unregister_managed(
+                &install::Registry::real(),
+                &PathBuf::from(dir),
+                !args.iter().any(|a| a == "--no-prompt"),
+                &say,
+            ),
             None => Err(install::Error::Usage),
         },
         "uninstall" => install::uninstall(&install::Registry::real(), &say),

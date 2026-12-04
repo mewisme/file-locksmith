@@ -3,7 +3,7 @@
 ## The Windows 11 menu entry is missing
 * The modern entry needs the sparse package. Windows only deploys it when its signing certificate is trusted for the whole machine, which takes one
   UAC prompt during installation. If you declined it, the classic menu (*Show more options*, or the normal menu on Windows 10) still works.
-  Re-run the installer and accept the prompt. Check the state with `FileLocksmithRSSetup status` in the install folder (`modern menu : ...`).
+  Re-run the interactive installer and accept the prompt. Silent installs (`/VERYSILENT`, `install.ps1`) never prompt, so they only register the modern entry when already elevated; otherwise run `FileLocksmithRSSetup register --dir <install dir>` once. Check the state with `FileLocksmithRSSetup status` in the install folder (`modern menu : ...`).
 * `FileLocksmithRSSetup status` also shows `enabled` and `extended only`. `FileLocksmithRSSetup enable` and `extended-menu off` restore the default.
 * Explorer keeps shell extensions loaded. After an update, sign out or restart Explorer once to load the new DLL.
 

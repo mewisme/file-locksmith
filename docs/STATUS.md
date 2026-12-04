@@ -24,6 +24,7 @@ developer mode on, per-user PowerToys 0.102.3101.0 installed as the reference. *
 * Elevated scanning: verified with silent UAC (same counts as the reference when elevated). The UAC consent UI itself and "declined" path were not exercised.
 * UI at 100% DPI only; keyboard/screen-reader behavior of expanders and dialogs not tested.
 * Classic menu on Windows 11 verified in the menu this machine shows; the Windows 11 *modern* menu layout was not isolated (the machine uses the legacy menu).
+* Silent mode (`/VERYSILENT`) passes `--no-prompt`: no UAC prompt is ever raised, so the Windows 11 menu needs an elevated installer or an earlier trust. The not-elevated silent path could not be exercised here (UAC is disabled, the session is always elevated).
 * Installer: only the per-user (`/CURRENTUSER`) mode was run. `/ALLUSERS` (machine-wide, HKLM `PATH`) was not; the Explorer registration it performs is still per user.
   `install.ps1` was parse-checked and its uninstall branch run locally; its download/install branch and the release workflow need a published release to be exercised.
   The GitHub Actions workflows (`.github/workflows`) have not been run.

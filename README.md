@@ -51,8 +51,13 @@ irm https://get.mewis.me/file-locksmith.ps1 | iex
 (a portable `FileLocksmithRS_<version>_windows_amd64.zip` with `FileLocksmithRSSetup.exe` is published too).
 
 The installer is per user (no administrator needed), adds the Start menu entry, puts `FileLocksmithRSCLI.exe` on `PATH` (a task you can untick) and registers the
-Explorer menu. Registering the **Windows 11** menu may show **one UAC prompt**: Windows only loads a sparse package whose signing certificate is trusted
+Explorer menu. Registering the **Windows 11** menu needs **one UAC prompt** in the interactive installer: Windows only loads a sparse package whose signing certificate is trusted
 machine-wide. Declining keeps the classic menu (*Show more options*) fully working.
+
+**Silent installs (`/VERYSILENT`, and the PowerShell one-liner) never show a UAC prompt.** The Windows 11 menu is then registered only when the installer is already elevated
+(for example `FILELOCKSMITHRS_ALL_USERS=1` from an elevated shell); otherwise the classic menu is registered and you can enable the modern entry later with
+`& "$env:LOCALAPPDATA\Programs\FileLocksmithRS\FileLocksmithRSSetup.exe" register --dir "$env:LOCALAPPDATA\Programs\FileLocksmithRS"` (one prompt).
+A silent uninstall likewise leaves the (public) package certificate trusted unless it runs elevated.
 
 | Environment variable | Meaning |
 | --- | --- |
