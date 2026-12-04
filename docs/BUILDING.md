@@ -53,7 +53,7 @@ FileLocksmithRS_<ver>_windows_amd64_setup.exe      Inno Setup installer (packagi
 ## Release (GitHub Actions)
 
 Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it runs the gates, `packaging\build.ps1`, and publishes the setup exe and the zip to the
-release, with the exact names `install.ps1` downloads. Bump `version` in the workspace `Cargo.toml` first; the tag must match it.
+release, with the exact names `install.ps1` downloads. Before tagging: bump `version` in the workspace `Cargo.toml` (the tag must match it) and move the `[Unreleased]` entries of `CHANGELOG.md` into a new `## [x.y.z]` section. The workflow publishes that section as the release notes (`packaging/release-notes.ps1`) and fails if it is missing or empty.
 `.github/workflows/ci.yml` runs the gates on every push and pull request.
 
 Releases are signed only with the throw-away self-signed package certificate; the installer exe itself is **not** Authenticode-signed, so Windows

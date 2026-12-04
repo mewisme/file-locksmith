@@ -9,5 +9,6 @@
 | [STATUS.md](STATUS.md) | What is tested, partly verified, different from the original, and not verified |
 | [BUILDING.md](BUILDING.md) | Build, quality gates, packaging, release |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems |
+| [../CHANGELOG.md](../CHANGELOG.md) | Release history; each release's section becomes its GitHub release notes |
 
 Project overview: [../README.md](../README.md). Contributing: [../CONTRIBUTING.md](../CONTRIBUTING.md).

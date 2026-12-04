@@ -31,6 +31,7 @@ If you change a scan or a CLI behavior, add a test to `crates/locksmith-fixture/
 ## Commits and pull requests
 
 [Conventional Commits](https://www.conventionalcommits.org/): `feat(scanner): ...`, `fix(ipc): ...`, `perf(paths): ...`, `test(core): ...`, `docs: ...`, `build(installer): ...`.
+User-visible changes get a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 One logical change per commit, with its tests. Describe what you verified and what you could not (for example Windows 10).
 
 ## License

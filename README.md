@@ -163,6 +163,10 @@ Methodology, the ablation of each optimization, one optimization that was **reje
 
 [docs/README.md](docs/README.md) is the index: source audit and feature parity matrix, architecture, performance, UI notes, verification status (what is tested and what is not), building, troubleshooting.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md); each release's section is published as its GitHub release notes.
+
 ## Contributing
 
 Issues and pull requests are welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) first (gates, `unsafe` policy, Conventional Commits).
