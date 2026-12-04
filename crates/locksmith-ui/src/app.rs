@@ -4,6 +4,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use locksmith_core::display::{describe_paths, files_text, is_system_user, paths_text};
+use locksmith_core::strings as gs;
 use locksmith_core::strings::ui as s;
 use locksmith_core::{ProcessResult, ScanReport};
 use locksmith_ipc::RelaunchOutcome;
@@ -37,6 +38,7 @@ pub enum Msg {
     Exited(u64, (u32, u64)),
     EndTask(u64),
     RestartElevated,
+    OpenRepo,
     RestartDone(bool),
     PathsDialog(bool),
     FilesDialog(Option<u64>),
@@ -430,6 +432,11 @@ impl Component for Locksmith {
             Msg::PathsDialog(open) => self.paths_open = open,
             Msg::FilesDialog(key) => self.files_open = key,
             Msg::Scheme(scheme) => self.scheme = scheme,
+            Msg::OpenRepo => {
+                if !locksmith_windows::shell_open::open_url(gs::APP_REPO_URL) {
+                    log::warn(&format!("could not open {}", gs::APP_REPO_URL));
+                }
+            }
             Msg::Noop => {}
         }
     }
@@ -551,7 +558,39 @@ impl Component for Locksmith {
                 .vertical_alignment(VerticalAlignment::Center),
         ));
 
-        let page = Grid::new().rows([GridLength::Auto, GridLength::STAR]).row_spacing(8.0).children((top, content));
+        // --- footer: version, author and project link (an addition to the original layout) ---
+        let footer = StackPanel::new()
+            .grid_row(2)
+            .orientation(Orientation::Horizontal)
+            .spacing(4.0)
+            .margin(Thickness::new(16.0, 0.0, 16.0, 8.0))
+            .children((
+                TextBlock::new()
+                    .text(format!("{} v{} \u{00B7} {} \u{00B7}", gs::APP_NAME, gs::APP_VERSION, gs::APP_AUTHOR))
+                    .font_size(12.0)
+                    .opacity(0.7)
+                    .vertical_alignment(VerticalAlignment::Center),
+                View::from(
+                    Button::new()
+                        .padding(0.0)
+                        .resource_overrides(chromeless())
+                        .automation_name("GitHub")
+                        .on_click(ctx.message(Msg::OpenRepo))
+                        .content(
+                            TextBlock::new()
+                                .text("GitHub")
+                                .font_size(12.0)
+                                .foreground(Brush::Theme(ThemeBrush::Accent))
+                                .vertical_alignment(VerticalAlignment::Center),
+                        ),
+                )
+                .tooltip(gs::APP_REPO_URL),
+            ));
+
+        let page = Grid::new()
+            .rows([GridLength::Auto, GridLength::STAR, GridLength::Auto])
+            .row_spacing(8.0)
+            .children((top, content, footer));
 
         let selected_dialog = ContentDialog::new()
             .is_open(self.paths_open)

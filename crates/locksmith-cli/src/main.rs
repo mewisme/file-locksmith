@@ -6,8 +6,9 @@ use std::time::{Duration, Instant};
 
 use locksmith_core::cli::{Clock, ProcessTerminator, run_command};
 use locksmith_core::model::ProcessResult;
+use locksmith_core::strings::{APP_REPO_URL, about_text};
 use locksmith_windows::process::terminate;
-use locksmith_windows::{Scanner, elevation};
+use locksmith_windows::{Scanner, elevation, shell_open};
 
 struct RealTerminator;
 impl ProcessTerminator for RealTerminator {
@@ -30,6 +31,21 @@ impl Clock for RealClock {
 
 fn main() {
     let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+
+    // Project commands that do not scan. They are reserved words: a path can never be named exactly like them.
+    if args.iter().any(|a| a == "--about") {
+        print!("{}", about_text().replace('\n', "\r\n"));
+        return;
+    }
+    if args.iter().any(|a| a == "--open-repo") {
+        if shell_open::open_url(APP_REPO_URL) {
+            print!("Opening {APP_REPO_URL}\r\n");
+        } else {
+            eprint!("Could not open the browser. Project page: {APP_REPO_URL}\r\n");
+            std::process::exit(1);
+        }
+        return;
+    }
 
     if elevation::is_elevated() {
         // Lets an elevated run see system processes; failure only reduces coverage.

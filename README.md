@@ -93,6 +93,8 @@ FileLocksmithRSCLI [options] <path1> [path2] ...
   --wait      Wait for files to be unlocked
   --timeout   Timeout in milliseconds for --wait
   --help      Show this help message
+  --about     Show the version, author and project link
+  --open-repo Open the project page in the browser
 ```
 
 ```powershell
@@ -100,9 +102,10 @@ FileLocksmithRSCLI C:\data\report.xlsx              # PID <tab> user <tab> proce
 FileLocksmithRSCLI --json C:\data C:\logs\app.log   # {"processes":[{"pid":..,"name":..,"user":..,"files":[..]}]}
 FileLocksmithRSCLI --wait --timeout 30000 C:\data\report.xlsx
 FileLocksmithRSCLI --kill C:\data\report.xlsx
+FileLocksmithRSCLI --about                          # version, author, project link
 ```
 
-Output format, `--json` key order and exit codes follow the original (no arguments or no paths: exit 1; `--help`: exit 0; `--wait` timing out: exit 1).
+`--about` and `--open-repo` are additions (reserved words, they never scan). Output format, `--json` key order and exit codes follow the original (no arguments or no paths: exit 1; `--help`: exit 0; `--wait` timing out: exit 1).
 `--wait` ignores `--kill` and `--json`, as the original does.
 
 ### Settings

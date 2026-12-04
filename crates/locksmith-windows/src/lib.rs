@@ -18,6 +18,7 @@ mod nt;
 pub mod process;
 mod process_list;
 pub mod scanner;
+pub mod shell_open;
 mod user;
 mod wide;
 

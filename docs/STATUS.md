@@ -32,6 +32,7 @@ developer mode on, per-user PowerToys 0.102.3101.0 installed as the reference. *
 
 ## Missing or different from the original (deliberate)
 * No PowerToys Settings integration or GPO check; the two settings live in `HKCU\Software\FileLocksmithRS` and are changed with `FileLocksmithRSSetup enable|disable|extended-menu`.
+* CLI additions: `--about` and `--open-repo`, listed in the usage text (so the usage text is no longer byte-identical to the original's apart from the program name). The window has a footer with version, author and a GitHub link. `--open-repo` and the footer click were run on this machine (a browser opened the repository page; the click could not be separated from the CLI call in that check).
 * CLI usage text names `FileLocksmithRSCLI.exe` (the original names `FileLocksmithCLI.exe`); CLI/UI output is UTF-8 (the original loses non-ASCII when redirected).
 * Context menu text is "Unlock with FileLocksmithRS" and the app uses its own icon, CLSIDs, package identity and paths.
 * x64 only (the NT structure layouts are 64-bit; ARM64 untested).

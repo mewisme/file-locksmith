@@ -13,11 +13,10 @@ fn cli() -> &'static PathBuf {
     static CLI: OnceLock<PathBuf> = OnceLock::new();
     CLI.get_or_init(|| {
         let exe = PathBuf::from(FIXTURE).with_file_name("FileLocksmithRSCLI.exe");
-        if !exe.exists() {
-            let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-            let status = Command::new(cargo).args(["build", "-p", "locksmith-cli"]).status().expect("cargo build");
-            assert!(status.success());
-        }
+        // Always (re)build: a leftover binary from an earlier checkout would silently test old behavior.
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+        let status = Command::new(cargo).args(["build", "-p", "locksmith-cli"]).status().expect("cargo build");
+        assert!(status.success());
         exe
     })
 }
@@ -35,6 +34,17 @@ fn no_arguments_prints_usage_and_exits_one() {
     let o = run(&[]);
     assert_eq!(o.status.code(), Some(1));
     assert!(text(&o).starts_with("Usage: FileLocksmithRSCLI.exe [options] <path1> [path2] ...\r\n"));
+}
+
+#[test]
+fn about_prints_version_author_and_repository() {
+    let o = run(&["--about"]);
+    assert_eq!(o.status.code(), Some(0));
+    let expected = format!(
+        "FileLocksmithRS {}\r\nBy Mew\r\nhttps://github.com/mewisme/file-locksmith\r\n",
+        env!("CARGO_PKG_VERSION")
+    );
+    assert_eq!(text(&o), expected);
 }
 
 #[test]
