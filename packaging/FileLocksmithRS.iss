@@ -62,10 +62,10 @@ WizardStyle=modern
 Compression=lzma2/ultra64
 SolidCompression=yes
 ChangesEnvironment=yes
-CloseApplications=yes
-; Only executables: the default filter also lists DLLs, which would make Setup try to restart Explorer
-; because it has the shell extension loaded.
-CloseApplicationsFilter=*.exe
+; Never let Setup use the Restart Manager: Explorer holds handles to FileLocksmithRS.exe (icons, shortcuts,
+; context-menu launches) and the shell DLL, so Setup would list it as "using" the files and kill it, and with no
+; restart the taskbar and desktop disappear. Our own running processes are stopped in [Code] instead.
+CloseApplications=no
 RestartApplications=no
 UsedUserAreasWarning=no
 
@@ -157,6 +157,15 @@ begin
   RegWriteExpandStringValue(EnvRoot(), EnvKey(), 'Path', Path);
 end;
 
+procedure StopOwnProcesses();
+var
+  Rc: Integer;
+begin
+  // By exact image name, never Explorer. Failures (not running) are expected.
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExe}', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#CliExe}', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+end;
+
 procedure ParkLockedShellDll();
 var
   Dll: String;
@@ -170,7 +179,10 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
-    ParkLockedShellDll()
+  begin
+    StopOwnProcesses();
+    ParkLockedShellDll();
+  end
   else if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
     AddToPath(ExpandConstant('{app}'));
 end;
