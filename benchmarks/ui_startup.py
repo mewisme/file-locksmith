@@ -2,7 +2,7 @@
 import ctypes, subprocess, sys, time, pathlib, statistics
 from ctypes import wintypes
 root = pathlib.Path(__file__).resolve().parents[1]
-exe = root / "target" / "release" / "file-locksmith-ui.exe"
+exe = root / "target" / "release" / "FileLocksmithRS.exe"
 user32 = ctypes.windll.user32
 def visible_window(pid):
     found = []

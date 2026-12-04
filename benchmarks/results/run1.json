@@ -1,13 +1,13 @@
 {
  "meta": {
-  "machine": "MEWPC",
-  "reference": "C:\\Users\\Mew\\AppData\\Local\\PowerToys\\FileLocksmithCLI.exe",
+  "machine": null,
+  "reference": "%LOCALAPPDATA%\\PowerToys\\FileLocksmithCLI.exe",
   "runs": 10
  },
  "results": {
   "1_one_file_one_process": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\one.txt"
+    "%TEMP%\\flbench\\one.txt"
    ],
    "reference_cli": {
     "p50_ms": 758.8,
@@ -94,7 +94,7 @@
   },
   "2_one_file_three_processes": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\multi.txt"
+    "%TEMP%\\flbench\\multi.txt"
    ],
    "reference_cli": {
     "p50_ms": 757.3,
@@ -185,9 +185,9 @@
   },
   "3_three_files_three_processes": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\a.txt",
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\b.txt",
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\c.txt"
+    "%TEMP%\\flbench\\a.txt",
+    "%TEMP%\\flbench\\b.txt",
+    "%TEMP%\\flbench\\c.txt"
    ],
    "reference_cli": {
     "p50_ms": 761.2,
@@ -278,7 +278,7 @@
   },
   "4_recursive_directory": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\tree"
+    "%TEMP%\\flbench\\tree"
    ],
    "reference_cli": {
     "p50_ms": 759.5,
@@ -365,7 +365,7 @@
   },
   "5_large_directory_tree_10k_files": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\big"
+    "%TEMP%\\flbench\\big"
    ],
    "reference_cli": {
     "p50_ms": 752.2,
@@ -833,7 +833,7 @@
   },
   "7_large_handle_table_plus_40k_handles": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\many.txt"
+    "%TEMP%\\flbench\\many.txt"
    ],
    "reference_cli": {
     "p50_ms": 1127.1,
@@ -922,8 +922,8 @@
   },
   "8_processes_with_many_modules": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\dll0.dll",
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\dll149.dll"
+    "%TEMP%\\flbench\\dll0.dll",
+    "%TEMP%\\flbench\\dll149.dll"
    ],
    "reference_cli": {
     "p50_ms": 746.5,
@@ -1014,7 +1014,7 @@
   },
   "13_path_without_lockers": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\one.txt"
+    "%TEMP%\\flbench\\one.txt"
    ],
    "reference_cli": {
     "p50_ms": 749.1,
@@ -1095,7 +1095,7 @@
   },
   "13b_nonexistent_path": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-c8n848_y\\does-not-exist.txt"
+    "%TEMP%\\flbench\\does-not-exist.txt"
    ],
    "reference_cli": {
     "p50_ms": 747.7,

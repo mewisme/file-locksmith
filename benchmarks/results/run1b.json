@@ -1,13 +1,13 @@
 {
  "meta": {
-  "machine": "MEWPC",
-  "reference": "C:\\Users\\Mew\\AppData\\Local\\PowerToys\\FileLocksmithCLI.exe",
+  "machine": null,
+  "reference": "%LOCALAPPDATA%\\PowerToys\\FileLocksmithCLI.exe",
   "runs": 10
  },
  "results": {
   "5_large_directory_tree_10k_files": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-i9kcwcz7\\big"
+    "%TEMP%\\flbench\\big"
    ],
    "reference_cli": {
     "p50_ms": 750.1,
@@ -94,8 +94,8 @@
   },
   "8_processes_with_many_modules": {
    "paths": [
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-i9kcwcz7\\dll0.dll",
-    "C:\\Users\\Mew\\AppData\\Local\\Temp\\flbench-i9kcwcz7\\dll149.dll"
+    "%TEMP%\\flbench\\dll0.dll",
+    "%TEMP%\\flbench\\dll149.dll"
    ],
    "reference_cli": {
     "p50_ms": 775.6,

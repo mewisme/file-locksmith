@@ -1,4 +1,4 @@
-"""Reproducible benchmark suite: reference PowerToys FileLocksmithCLI vs file-locksmith (this repo).
+"""Reproducible benchmark suite: reference PowerToys FileLocksmithCLI vs FileLocksmithRSCLI (this repo).
 
 usage: python benchmarks/run.py [--out benchmarks/results/<name>.json] [--runs N] [--only scenario,...]
 
@@ -11,9 +11,12 @@ optimized one.
 """
 import json, os, pathlib, shutil, statistics, subprocess, sys, tempfile, time
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from scrub import scrub
+
 root = pathlib.Path(__file__).resolve().parents[1]
 rel = root / "target" / "release"
-CLI, BENCH, FX = rel / "file-locksmith.exe", rel / "locksmith-bench.exe", rel / "locksmith-fixture.exe"
+CLI, BENCH, FX = rel / "FileLocksmithRSCLI.exe", rel / "locksmith-bench.exe", rel / "locksmith-fixture.exe"
 REF = pathlib.Path(os.environ["LOCALAPPDATA"]) / "PowerToys" / "FileLocksmithCLI.exe"
 args = sys.argv[1:]
 runs = int(args[args.index("--runs") + 1]) if "--runs" in args else 10
@@ -150,7 +153,8 @@ finally:
     stop_fixtures()
     shutil.rmtree(work, ignore_errors=True)
 
-meta = {"machine": os.environ.get("COMPUTERNAME"), "reference": str(REF) if REF.exists() else None, "runs": runs}
+# Results are meant to be shared: no machine name, no user profile or temp paths.
+meta = {"reference": "%LOCALAPPDATA%\\PowerToys\\FileLocksmithCLI.exe" if REF.exists() else None, "runs": runs}
 out_path.parent.mkdir(parents=True, exist_ok=True)
-out_path.write_text(json.dumps({"meta": meta, "results": results}, indent=1))
+out_path.write_text(scrub(json.dumps({"meta": meta, "results": results}, indent=1)), encoding="utf-8")
 print("wrote", out_path)
