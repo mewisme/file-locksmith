@@ -9,12 +9,13 @@
 #   FILELOCKSMITHRS_INSTALL_DIR  install location (default: chosen by the installer, %LOCALAPPDATA%\Programs\FileLocksmithRS)
 #   FILELOCKSMITHRS_ALL_USERS    set to 1 for a machine-wide install (needs an elevated shell)
 #   FILELOCKSMITHRS_UNINSTALL    set to 1 to uninstall instead of install
+#   FILELOCKSMITHRS_NO_PROMPT    set to 1 to never show a UAC prompt (classic context menu only)
 #
 # Only 64-bit Windows 10 (2004) / 11 on x64 is supported; that is the only platform the release ships.
-# This install is silent and never shows a UAC prompt. Windows requires the sparse package's signing certificate to be
-# trusted machine-wide before it enables the Windows 11 context menu entry, so that entry is only registered when this
-# shell is elevated (e.g. with FILELOCKSMITHRS_ALL_USERS=1); otherwise the classic menu is registered. Later, run once:
-#   FileLocksmithRSSetup.exe register --dir <install dir>
+# The installer itself is silent and never prompts. Windows only enables the Windows 11 context menu entry when the
+# sparse package's signing certificate is trusted machine-wide, which needs administrator approval, so after the silent
+# install this script runs `FileLocksmithRSSetup.exe register` once: expect ONE UAC prompt (none from an elevated shell).
+# Declining it keeps the classic menu ("Show more options") working. Set FILELOCKSMITHRS_NO_PROMPT=1 to skip that step.
 
 $ErrorActionPreference = 'Stop'
 $repo = 'mewisme/file-locksmith'
@@ -60,5 +61,14 @@ try {
   if ($p.ExitCode -ne 0) { throw "setup failed with exit code $($p.ExitCode); see $log" }
 } finally {
   Remove-Item $exe -Force -ErrorAction SilentlyContinue
+}
+if ($env:FILELOCKSMITHRS_NO_PROMPT -ne '1') {
+  $key = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\${appId}_is1", "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\${appId}_is1" -ErrorAction SilentlyContinue | Select-Object -First 1
+  $setupTool = if ($key) { Join-Path $key.InstallLocation 'FileLocksmithRSSetup.exe' }
+  if ($setupTool -and (Test-Path $setupTool)) {
+    Write-Host 'Enabling the Windows 11 context menu entry (one administrator approval may be requested)...'
+    & $setupTool register --dir $key.InstallLocation.TrimEnd('\') --quiet
+    if ($LASTEXITCODE -ne 0) { Write-Warning "context menu registration returned $LASTEXITCODE; the classic menu (Show more options) is still registered." }
+  }
 }
 Write-Host "FileLocksmithRS $version installed. Restart your shell to refresh PATH, then run: FileLocksmithRSCLI --help"
